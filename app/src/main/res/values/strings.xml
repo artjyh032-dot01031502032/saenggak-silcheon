@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">생각실천</string>
+    <string name="widget_desc">다음 할 일과 크게 누르는 말하기 버튼</string>
+</resources>
