@@ -12,9 +12,10 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{font-size:18px}html.big{font-size:22px}
-body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{-webkit-user-select:none;user-select:none;margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:.4rem 1rem}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:.4rem 1rem}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
 .wrap{max-width:860px;margin:0 auto;padding:0 18px}
 header{background:var(--g);color:#fff}
@@ -67,6 +68,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 10px;min-height:44px;display:flex;align-items:center}
 .note{color:var(--mute);font-size:.9rem;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
 #voiceBtn{background:var(--soft);color:var(--ink);font-size:.95rem;margin-top:8px}
+#pinMic{background:var(--soft);color:var(--ink);font-weight:700;font-size:1.05rem;margin-top:8px;display:block;width:100%;min-height:56px}
 #pinBtn{background:var(--g);color:#fff;font-weight:700;font-size:1.05rem;margin-top:10px;display:block;width:100%;min-height:56px}
 /* sheet */
 .dim{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:0}
@@ -282,9 +284,9 @@ function card(it,kind){
     (kind==='done'?`<button type="button" class="chk" data-undo="${esc(it.id)}">다시<br>하기</button>`:`<button type="button" class="chk" data-done="${esc(it.id)}"><span>✓</span>실천</button>`)+`</li>`;
 }
 let lastWidget='';
-function updateWidget(list,total,done){
+function updateWidget(list,total,done,memo){
   if(!window.Android||!Android.updateWidget)return;
-  const j=JSON.stringify({items:list.slice(0,8).map(i=>({id:i.id,text:i.text,due:i.due})),total,done,day:ymd(new Date())});
+  const j=JSON.stringify({items:list.slice(0,8).map(i=>({id:i.id,text:i.text,due:i.due})),memos:(memo||[]).slice(0,4).map(i=>i.text),total,done,day:ymd(new Date())});
   if(j===lastWidget)return;lastWidget=j;try{Android.updateWidget(j)}catch{}
 }
 function render(){
@@ -303,7 +305,7 @@ function render(){
   $('#listDone').innerHTML=done.map(i=>card(i,'done')).join('');$('#secDone').hidden=!done.length;$('#doneCount').textContent='('+all.filter(i=>i.done).length+')';
   const tAll=all.filter(i=>i.due&&i.due>=t0&&i.due<t1),tDone=tAll.filter(i=>i.done).length;
   $('#progNum').textContent=tDone+' / '+tAll.length;$('#progBar').style.width=(tAll.length?tDone/tAll.length*100:0)+'%';
-  updateWidget(over.concat(today,up),tAll.length,tDone);
+  updateWidget(over.concat(today,up),tAll.length,tDone,memo);
   $('#todayDate').textContent=(new Date().getMonth()+1)+'월 '+new Date().getDate()+'일 '+WD[new Date().getDay()]+'요일';
 }
 
@@ -461,7 +463,8 @@ if(window.Android){
   window.nativeResume=()=>{applyPending();render();tick();micFromWidget()};
   window.nativeBack=()=>{if($('#sheetDim').classList.contains('show')){closeSheet();return true}if(cur){next();return true}return false};
   applyPending();syncAlarms();micFromWidget();
-  try{if(Android.canPinWidget&&Android.canPinWidget()){const w=document.createElement('button');w.type='button';w.id='pinBtn';w.textContent='휴대폰 첫 화면에 크게 놓기 (위젯)';w.addEventListener('click',()=>Android.pinWidget());$('#voiceBtn').after(w)}}catch{}
+  try{if(Android.canPinWidget&&Android.canPinWidget()){const w=document.createElement('button');w.type='button';w.id='pinBtn';w.textContent='휴대폰 첫 화면에 크게 놓기 (할 일 + 마이크)';w.addEventListener('click',()=>Android.pinWidget());$('#voiceBtn').after(w);
+    if(Android.pinMicWidget){const m=document.createElement('button');m.type='button';m.id='pinMic';m.textContent='첫 화면에 마이크 버튼만 놓기 (누르면 바로 녹음)';m.addEventListener('click',()=>Android.pinMicWidget());w.after(m)}}}catch{}
 }
 
 /* ---------- capabilities ---------- */

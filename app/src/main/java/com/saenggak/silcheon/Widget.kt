@@ -19,7 +19,42 @@ class SilcheonWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, mgr: AppWidgetManager, ids: IntArray) = Widget.refresh(c)
 }
 
+/** 마이크 + "생각실천" 글자만 있는 작은 위젯. 누르면 앱이 열리며 바로 녹음됩니다. */
+class MicWidget : AppWidgetProvider() {
+    override fun onUpdate(c: Context, mgr: AppWidgetManager, ids: IntArray) {
+        for (id in ids) draw(c, mgr, id)
+    }
+
+    /** 사용자가 위젯 크기를 바꾸면 글자 크기도 맞춰 키웁니다. */
+    override fun onAppWidgetOptionsChanged(c: Context, mgr: AppWidgetManager, id: Int, newOptions: android.os.Bundle) =
+        draw(c, mgr, id)
+
+    private fun draw(c: Context, mgr: AppWidgetManager, id: Int) {
+        val o = mgr.getAppWidgetOptions(id)
+        val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
+        val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110)
+        val side = minOf(w, h)
+        val sp = when {
+            side >= 200 -> 26f
+            side >= 140 -> 21f
+            side >= 90 -> 17f
+            else -> 13f
+        }
+        val v = RemoteViews(c.packageName, R.layout.widget_mic)
+        v.setTextViewTextSize(R.id.m_label, android.util.TypedValue.COMPLEX_UNIT_SP, sp)
+        v.setOnClickPendingIntent(R.id.m_root, Widget.micIntent(c))
+        mgr.updateAppWidget(id, v)
+    }
+}
+
 object Widget {
+    fun micIntent(c: Context): PendingIntent = PendingIntent.getActivity(
+        c, 101,
+        Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_START_MIC, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
     private fun prefs(c: Context) = c.getSharedPreferences("silcheon_widget", Context.MODE_PRIVATE)
 
     /** 앱 화면에서 할 일이 바뀔 때마다 불립니다. */
@@ -69,6 +104,20 @@ object Widget {
             v.setTextViewText(R.id.w_text, pick.optString("text"))
             v.setTextViewText(R.id.w_when, whenText(due))
         }
+        // 그다음 할 일 2개 + 시간 없는 메모
+        val more = mutableListOf<String>()
+        var skipped = false
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (o.optLong("due") <= 0) continue
+            if (!skipped && o === pick) { skipped = true; continue }
+            if (more.size < 2) more.add("· ${o.optString("text")}  (${whenText(o.optLong("due"))})")
+        }
+        val memos = d.optJSONArray("memos") ?: JSONArray()
+        for (i in 0 until memos.length()) if (more.size < 4) more.add("· 메모: ${memos.optString(i)}")
+        v.setTextViewText(R.id.w_more, more.joinToString("\n"))
+        v.setViewVisibility(R.id.w_more, if (more.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE)
+
         v.setTextViewText(
             R.id.w_prog,
             if (d.optString("day") == today() && d.optInt("total") > 0) "오늘 ${d.optInt("done")}/${d.optInt("total")}" else ""
@@ -76,12 +125,7 @@ object Widget {
 
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val open = PendingIntent.getActivity(c, 100, Intent(c, MainActivity::class.java), flags)
-        val mic = PendingIntent.getActivity(
-            c, 101,
-            Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_START_MIC, true)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            flags
-        )
+        val mic = micIntent(c)
         v.setOnClickPendingIntent(R.id.w_root, open)
         v.setOnClickPendingIntent(R.id.w_mic, mic)
         mgr.updateAppWidget(ids, v)

@@ -35,6 +35,7 @@ class MainActivity : Activity() {
         @Volatile var resumed = false
         const val EXTRA_FROM_ALARM = "fromAlarm"
         const val EXTRA_START_MIC = "startMic"
+        const val ACTION_SPEAK = "com.saenggak.silcheon.SPEAK"
         private const val REQ_MIC = 1
         private const val REQ_NOTIF = 2
     }
@@ -49,7 +50,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent?.getBooleanExtra(EXTRA_FROM_ALARM, false) == true) wakeForAlarm()
-        startMic = intent?.getBooleanExtra(EXTRA_START_MIC, false) == true
+        startMic = intent?.getBooleanExtra(EXTRA_START_MIC, false) == true || intent?.action == ACTION_SPEAK
 
         val root = FrameLayout(this)
         root.setBackgroundColor(0xFF16856B.toInt())
@@ -92,7 +93,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_FROM_ALARM, false)) wakeForAlarm()
-        if (intent.getBooleanExtra(EXTRA_START_MIC, false)) startMic = true
+        if (intent.getBooleanExtra(EXTRA_START_MIC, false) || intent.action == ACTION_SPEAK) startMic = true
     }
 
     override fun onResume() {
@@ -323,6 +324,14 @@ class MainActivity : Activity() {
             val mgr = android.appwidget.AppWidgetManager.getInstance(this@MainActivity)
             if (mgr.isRequestPinAppWidgetSupported) {
                 mgr.requestPinAppWidget(android.content.ComponentName(this@MainActivity, SilcheonWidget::class.java), null, null)
+            }
+        }
+
+        @JavascriptInterface
+        fun pinMicWidget() = runOnUiThread {
+            val mgr = android.appwidget.AppWidgetManager.getInstance(this@MainActivity)
+            if (mgr.isRequestPinAppWidgetSupported) {
+                mgr.requestPinAppWidget(android.content.ComponentName(this@MainActivity, MicWidget::class.java), null, null)
             }
         }
 
