@@ -22,7 +22,6 @@ import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
-import java.util.Locale
 
 /**
  * 생각실천 화면(assets/www/index.html)을 WebView로 보여 주고,
@@ -80,10 +79,9 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
         }
 
-        tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.KOREAN
-                tts?.setSpeechRate(0.9f)
+        tts = Voices.create(this) { t ->
+            if (t != null) {
+                Voices.apply(this, t)
                 ttsReady = true
             }
         }
@@ -325,6 +323,33 @@ class MainActivity : Activity() {
             if (mgr.isRequestPinAppWidgetSupported) {
                 mgr.requestPinAppWidget(android.content.ComponentName(this@MainActivity, SilcheonWidget::class.java), null, null)
             }
+        }
+
+        /** 실천 완료 칭찬 음성 (알람 음량으로 크게) */
+        @JavascriptInterface
+        fun praise() = runOnUiThread { tts?.stop(); AlarmService.praise(this@MainActivity) }
+
+        /** 휴대폰에 있는 한국어 목소리 목록 */
+        @JavascriptInterface
+        fun listVoices(): String = if (ttsReady) Voices.listJson(this@MainActivity, tts) else "[]"
+
+        @JavascriptInterface
+        fun voicePitch(): Float = Voices.pitch(this@MainActivity)
+
+        /** 목소리를 들어 봅니다 (아직 저장하지 않음). */
+        @JavascriptInterface
+        fun previewVoice(name: String, pitch: Float) = runOnUiThread {
+            val t = tts ?: return@runOnUiThread
+            Voices.apply(this@MainActivity, t, name, pitch)
+            t.speak("안녕하세요! 생각실천이에요. 오늘도 잘하셨어요!", TextToSpeech.QUEUE_FLUSH, null, "preview")
+        }
+
+        /** 고른 목소리와 밝기를 저장합니다. 알림 목소리에도 똑같이 쓰입니다. */
+        @JavascriptInterface
+        fun setVoice(name: String, pitch: Float) = runOnUiThread {
+            if (name.isNotEmpty()) Voices.setVoiceName(this@MainActivity, name)
+            Voices.setPitch(this@MainActivity, pitch)
+            tts?.let { Voices.apply(this@MainActivity, it) }
         }
 
         @JavascriptInterface

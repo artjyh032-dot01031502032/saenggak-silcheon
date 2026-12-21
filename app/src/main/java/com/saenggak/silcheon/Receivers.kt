@@ -11,6 +11,15 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val id = i.getStringExtra("id") ?: return
         AlarmStore.remove(c, id)
+        // 매일 반복 알림이면 앱을 열지 않아도 내일 같은 시간에 다시 울리도록 예약
+        if (i.getBooleanExtra("rep", false)) {
+            var next = i.getLongExtra("at", System.currentTimeMillis()) + 86_400_000L
+            while (next < System.currentTimeMillis()) next += 86_400_000L
+            AlarmStore.add(
+                c, JSONObject().put("id", id).put("at", next).put("rep", true)
+                    .put("text", i.getStringExtra("text") ?: "").put("title", i.getStringExtra("title") ?: "생각실천")
+            )
+        }
         // 소리(벨 → 목소리, 반복)와 알림은 AlarmService 가 맡습니다.
         try {
             AlarmService.start(c, id, i.getStringExtra("title") ?: "생각실천", i.getStringExtra("text") ?: "")
@@ -44,12 +53,13 @@ class ActionReceiver : BroadcastReceiver() {
             AlarmService.instance?.quiet(keepNotification = true)
             return
         }
-        AlarmService.instance?.quiet(keepNotification = false)
+        if (i.action != DONE) AlarmService.instance?.quiet(keepNotification = false)
         NotificationManagerCompat.from(c).cancel(Notif.nid(itemId))
         when (i.action) {
             DONE -> {
                 AlarmStore.addPending(c, itemId, "done")
                 Widget.markDone(c, itemId)
+                AlarmService.praise(c)
             }
             SNOOZE -> {
                 AlarmStore.addPending(c, itemId, "snooze")

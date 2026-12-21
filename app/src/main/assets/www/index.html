@@ -69,6 +69,15 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
 .note{color:var(--mute);font-size:.9rem;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
 #voiceBtn{background:var(--soft);color:var(--ink);font-size:.95rem;margin-top:8px}
 #pinMic{background:var(--soft);color:var(--ink);font-weight:700;font-size:1.05rem;margin-top:8px;display:block;width:100%;min-height:56px}
+#voiceBox{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 1rem 1rem}
+#voiceBox summary{margin:0;min-height:56px}
+#vBright label{display:block;font-weight:700;margin:4px 0 6px}
+#vList{margin-top:12px;gap:8px}
+.vRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--soft);border-radius:14px;padding:.5rem .7rem}
+.vRow span{flex:1 1 8em;font-weight:700}
+.vRow button{background:var(--card);color:var(--ink);font-weight:700}
+.vRow.sel{outline:3px solid var(--g)}
+.vNote{color:var(--mute);font-size:.9rem;margin:.6rem 0 0}
 #pinBtn{background:var(--g);color:#fff;font-weight:700;font-size:1.05rem;margin-top:10px;display:block;width:100%;min-height:56px}
 /* sheet */
 .dim{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:20;padding:0}
@@ -153,6 +162,12 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
       <button type="button" data-day="0">오늘</button><button type="button" data-day="1">내일</button><button type="button" data-day="2">모레</button><button type="button" data-day="none">시간 없이 메모</button>
     </div>
     <div class="row" id="dtRow"><input type="date" id="sDate" aria-label="날짜"><input type="time" id="sTime" aria-label="시간"></div>
+    <div id="repWrap">
+      <label>반복할까요?</label>
+      <div class="chips" id="repChips">
+        <button type="button" data-rep="none">한 번만</button><button type="button" data-rep="daily">매일 같은 시간</button>
+      </div>
+    </div>
     <div id="preWrap">
       <label>미리 알려 드릴까요?</label>
       <div class="chips" id="preChips">
@@ -208,8 +223,8 @@ function syncAlarms(){
   if(!window.Android)return;const now=Date.now(),a=[];
   for(const it of Object.values(items)){
     if(it.done||!it.due)continue;
-    if(it.pre&&!it.preFired&&it.due-it.pre*60000>now)a.push({id:it.id+':pre',at:it.due-it.pre*60000,text:it.text,title:(it.pre>=60?it.pre/60+'시간':it.pre+'분')+' 뒤에 할 일이 있어요'});
-    if(!it.fired&&it.due>now)a.push({id:it.id+':due',at:it.due,text:it.text,title:'지금 실천할 시간이에요'});
+    if(it.pre&&!it.preFired&&it.due-it.pre*60000>now)a.push({id:it.id+':pre',at:it.due-it.pre*60000,text:it.text,rep:it.repeat==='daily',title:(it.pre>=60?it.pre/60+'시간':it.pre+'분')+' 뒤에 할 일이 있어요'});
+    if(!it.fired&&it.due>now)a.push({id:it.id+':due',at:it.due,text:it.text,rep:it.repeat==='daily',title:'지금 실천할 시간이에요'});
   }
   try{Android.syncAlarms(JSON.stringify(a))}catch{}
 }
@@ -238,8 +253,18 @@ const NW={'한':1,'두':2,'세':3,'네':4,'다섯':5,'여섯':6,'일곱':7,'여�
 const NUM='(\\d{1,3}|열한|열두|다섯|여섯|일곱|여덟|아홉|스무|이십|삼십|사십|오십|십|한|두|세|네|열)';
 const num=s=>/^\d+$/.test(s)?+s:NW[s];
 function parse(raw){
+  const r=parseOnce(raw);
+  if(!r.daily)return r;
+  // "매일 …": 시간이 없으면 아침 9시, 지난 시간이면 내일부터
+  let due=r.due;
+  if(!due){const d=new Date();d.setHours(9,0,0,0);due=+d}
+  if(due<=Date.now()){const d=new Date(due);d.setDate(d.getDate()+1);due=+d}
+  return {text:r.text,due,repeat:'daily'};
+}
+function parseOnce(raw){
   let t=' '+raw+' ', x, now=new Date();
   const cut=re=>{const m=t.match(re);if(m)t=t.replace(m[0],' ');return m};
+  const daily=!!cut(/(매일\s*매일|날마다|매일|하루도\s*빠짐없이)\s*(마다)?/);
   const clean=()=>t.replace(/\s+/g,' ').trim().replace(/^(에|에는|은|는|까지)\s+/,'').replace(/[.。!]+$/,'').trim()||raw.trim();
   if(x=cut(new RegExp(NUM+'\\s*시간\\s*(반)?\\s*(뒤|후|있다가)에?'))) return {text:clean(),due:+now+(num(x[1])*60+(x[2]?30:0))*60000,rel:1};
   if(x=cut(new RegExp(NUM+'\\s*분\\s*(뒤|후|있다가)에?'))) return {text:clean(),due:+now+num(x[1])*60000,rel:1};
@@ -260,7 +285,7 @@ function parse(raw){
     else if(/낮|점심/.test(per)&&h<=6)h+=12;
     else if(/오전|아침|새벽/.test(per)&&h===12)h=0;
   }
-  if(base==null&&h==null)return {text:clean(),due:null};
+  if(base==null&&h==null)return {text:clean(),due:null,daily};
   const day=base||new Date(now.getFullYear(),now.getMonth(),now.getDate());
   if(h==null)h=9;
   else if(!per&&h>=1&&h<=6)h+=12;
@@ -272,14 +297,14 @@ function parse(raw){
     else due.setDate(due.getDate()+1);
   }
   if(wk&&due<now)due.setDate(due.getDate()+7);
-  return {text:clean(),due:+due};
+  return {text:clean(),due:+due,daily};
 }
 
 /* ---------- render ---------- */
 function card(it,kind){
   const d=it.due?new Date(it.due):null;
   const when=kind==='memo'?'떠오른 생각':kind==='done'?'실천함 · '+whenText(it.doneAt):(kind==='over'?'⚠ ':'')+whenText(it.due);
-  const meta=kind==='done'||kind==='memo'?'':preText(it.pre);
+  const meta=kind==='done'||kind==='memo'?'':(it.repeat==='daily'?'매일 반복 · ':'')+preText(it.pre);
   return `<li class="it ${kind==='over'?'over':''} ${kind==='done'?'done':''}"><button type="button" class="body" data-edit="${esc(it.id)}"><span class="when">${esc(when)}</span><span class="txt">${esc(it.text)}</span>${meta?`<span class="meta">${esc(meta)}</span>`:''}</button>`+
     (kind==='done'?`<button type="button" class="chk" data-undo="${esc(it.id)}">다시<br>하기</button>`:`<button type="button" class="chk" data-done="${esc(it.id)}"><span>✓</span>실천</button>`)+`</li>`;
 }
@@ -325,12 +350,13 @@ function openSheet(d){
 }
 function syncSheet(){
   const has=!!draft.due;
-  $('#dtRow').hidden=!has;$('#preWrap').hidden=!has;
+  $('#dtRow').hidden=!has;$('#preWrap').hidden=!has;$('#repWrap').hidden=!has;
+  $$('#repChips button').forEach(b=>b.classList.toggle('sel',b.dataset.rep===(draft.repeat||'none')));
   if(has){const d=new Date(draft.due);$('#sDate').value=ymd(d);$('#sTime').value=hm(d)}
   const diff=has?Math.round((sod(new Date(draft.due))-sod(new Date()))/864e5):null;
   $$('#dayChips button').forEach(b=>b.classList.toggle('sel',b.dataset.day==='none'?!has:has&&+b.dataset.day===diff));
   $$('#preChips button').forEach(b=>b.classList.toggle('sel',+b.dataset.pre===draft.pre));
-  $('#sSum').textContent=has?whenText(draft.due)+'에 알려 드려요'+(draft.pre?' ('+preText(draft.pre)+')':''):'시간 없이 “떠오른 생각”에 보관해요';
+  $('#sSum').textContent=has?(draft.repeat==='daily'?'매일 '+korTime(new Date(draft.due))+'에 알려 드려요':whenText(draft.due)+'에 알려 드려요')+(draft.pre?' ('+preText(draft.pre)+')':''):'시간 없이 “떠오른 생각”에 보관해요';
   snap();
 }
 function readDT(){const [y,mo,da]=$('#sDate').value.split('-').map(Number),[h,mi]=($('#sTime').value||'09:00').split(':').map(Number);if(y)draft.due=+new Date(y,mo-1,da,h,mi)}
@@ -338,6 +364,7 @@ const closeSheet=()=>{$('#sheetDim').classList.remove('show');draft=null;snap()}
 $('#dayChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.day;
   if(v==='none')draft.due=null;else{const cur=draft.due?new Date(draft.due):null,now=new Date();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(+v),cur?cur.getHours():(v==='0'?Math.min(now.getHours()+1,23):9),cur?cur.getMinutes():0);draft.due=+d}
   syncSheet()});
+$('#repChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.repeat=b.dataset.rep;syncSheet()}});
 $('#preChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.pre=+b.dataset.pre;syncSheet()}});
 $('#sDate').addEventListener('change',()=>{readDT();syncSheet()});$('#sTime').addEventListener('change',()=>{readDT();syncSheet()});
 $('#sText').addEventListener('input',()=>{draft.text=$('#sText').value;snap()});
@@ -350,19 +377,39 @@ $('#sheet').addEventListener('submit',e=>{e.preventDefault();const text=$('#sTex
   if(draft.due)readDT();
   const prev=draft.id?items[draft.id]:null;
   const it=Object.assign({},prev||{id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now(),done:false},{text,due:draft.due||null,pre:draft.due?draft.pre:0});
-  if(!prev||prev.due!==it.due||prev.pre!==it.pre){it.fired=false;it.preFired=!it.due||!it.pre||(it.due-it.pre*60000)<=Date.now()}
+  it.repeat=draft.due&&draft.repeat==='daily'?'daily':'none';
+  if(it.repeat==='daily'){const d=new Date(it.due);it.rt=d.getHours()*60+d.getMinutes();if(it.due<=Date.now()-60000)it.due=nextDaily(it,it.due)}else delete it.rt;
+  if(!prev||prev.due!==it.due||prev.pre!==it.pre||prev.repeat!==it.repeat){it.fired=false;it.preFired=!it.due||!it.pre||(it.due-it.pre*60000)<=Date.now()}
   if(it.due&&it.due<=Date.now()-60000&&!it.done){it.fired=true}
   put(it);closeSheet();
-  const msg=it.due?whenText(it.due)+'에 알려 드릴게요':'생각을 보관했어요';
+  const msg=it.due?(it.repeat==='daily'?'매일 '+korTime(new Date(it.due)):whenText(it.due))+'에 알려 드릴게요':'생각을 보관했어요';
   toast(msg);say(it.due?msg+'. '+it.text:msg);
 });
+
+/* ---------- 실천 완료 (매일 반복이면 기록을 남기고 다음 날로) ---------- */
+function nextDaily(it,from){const d=new Date(from);d.setDate(d.getDate()+1);if(it.rt!=null)d.setHours(Math.floor(it.rt/60),it.rt%60,0,0);while(+d<=Date.now())d.setDate(d.getDate()+1);return +d}
+function doneItem(it,at){
+  at=at||Date.now();
+  try{window.Android&&Android.stopAlarm(it.id)}catch{}
+  const before=Object.assign({},it);
+  if(it.repeat==='daily'&&it.due){
+    const log={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:it.text,due:it.due,done:true,doneAt:at,created:at,fromRepeat:it.id};
+    put(log);
+    const nx=nextDaily(it,it.due);
+    put(Object.assign(it,{due:nx,fired:false,preFired:!it.pre||(nx-it.pre*60000)<=Date.now()}));
+    return ()=>{remove(log.id);put(before)};
+  }
+  put(Object.assign(it,{done:true,doneAt:at}));
+  return ()=>put(before);
+}
+function praise(){if(window.Android&&Android.praise){try{Android.praise()}catch{}}else say('잘하셨어요! 실천 완료!')}
 
 /* ---------- list actions ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.done){const it=items[b.dataset.done];if(!it)return;try{window.Android&&Android.stopAlarm(it.id)}catch{}const before=Object.assign({},it);put(Object.assign(it,{done:true,doneAt:Date.now()}));toast('잘하셨어요! 실천 완료',()=>put(before));say('잘하셨어요. 실천 완료!')}
+  if(b.dataset.done){const it=items[b.dataset.done];if(!it)return;const undo=doneItem(it);toast(it.repeat==='daily'?'잘하셨어요! 내일 '+korTime(new Date(it.due))+'에 또 알려 드릴게요':'잘하셨어요! 실천 완료',undo);praise()}
   else if(b.dataset.undo){const it=items[b.dataset.undo];if(it)put(Object.assign(it,{done:false,doneAt:null}))}
-  else if(b.dataset.edit){const it=items[b.dataset.edit];if(it)openSheet({id:it.id,text:it.text,due:it.due,pre:it.pre||0})}
+  else if(b.dataset.edit){const it=items[b.dataset.edit];if(it)openSheet({id:it.id,text:it.text,due:it.due,pre:it.pre||0,repeat:it.repeat||'none'})}
   else if(b.dataset.alt!=null&&draft){const p=parse(draft.alts[+b.dataset.alt]);Object.assign(draft,{text:p.text,heard:draft.alts[+b.dataset.alt]});if(p.due)draft.due=p.due;$('#sText').value=p.text;$('#heard').textContent='들은 말: “'+draft.heard+'”';syncSheet()}
 });
 $('#typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeIn').value.trim();if(!v){$('#typeIn').focus();return}$('#typeIn').value='';openSheet(parse(v))});
@@ -388,6 +435,7 @@ function tick(){
   const now=Date.now();
   for(const it of Object.values(items)){
     if(it.done||!it.due)continue;
+    if(it.repeat==='daily'&&now-it.due>20*36e5){it.due=nextDaily(it,it.due);it.fired=false;it.preFired=!it.pre||(it.due-it.pre*60000)<=now;put(it);continue}
     if(!it.preFired&&it.pre&&now>=it.due-it.pre*60000&&now<it.due){it.preFired=true;put(it);enqueue(it,'pre')}
     if(!it.fired&&now>=it.due){it.fired=true;it.preFired=true;put(it);if(now-it.due<12*36e5)enqueue(it,now-it.due>5*60000?'missed':'due')}
   }
@@ -407,7 +455,7 @@ function next(){
   clearInterval(titleT);let f=0;titleT=setInterval(()=>{document.title=(f=!f)?'🔔 '+it.text:'생각실천'},1000);
 }
 const stopNative=id=>{try{window.Android&&Android.stopAlarm(id)}catch{}};
-$('#aDone').addEventListener('click',()=>{stopNative(cur.id);const it=items[cur.id];if(it){put(Object.assign(it,{done:true,doneAt:Date.now()}));say('잘하셨어요. 실천 완료!')}toast('잘하셨어요! 실천 완료');next()});
+$('#aDone').addEventListener('click',()=>{stopNative(cur.id);const it=items[cur.id];if(it)doneItem(it);praise();toast('잘하셨어요! 실천 완료');next()});
 $('#aSnooze').addEventListener('click',()=>{stopNative(cur.id);const it=items[cur.id];if(it){put(Object.assign(it,{due:Date.now()+10*60000,fired:false,preFired:true}));toast('10분 뒤에 다시 알려 드릴게요')}next()});
 $('#aClose').addEventListener('click',()=>{stopNative(cur.id);if(tts)try{tts.stop()}catch{}next()});
 setInterval(tick,10000);
@@ -455,7 +503,7 @@ if(window.Android){
   $('.note div').textContent='앱을 닫아도, 휴대폰 화면이 꺼져 있어도 정한 시간에 알림이 울립니다.';
   const applyPending=()=>{let p=[];try{p=JSON.parse(Android.takePending()||'[]')}catch{}
     for(const a of p){const it=items[a.id];if(!it)continue;
-      if(a.action==='done')put(Object.assign(it,{done:true,doneAt:a.at}));
+      if(a.action==='done'){if(!it.done)doneItem(it,a.at)}
       else if(a.action==='snooze')put(Object.assign(it,{due:a.at+10*60000,fired:false,preFired:true}));}
   };
   window.nativeTick=()=>tick();
@@ -465,6 +513,26 @@ if(window.Android){
   applyPending();syncAlarms();micFromWidget();
   try{if(Android.canPinWidget&&Android.canPinWidget()){const w=document.createElement('button');w.type='button';w.id='pinBtn';w.textContent='휴대폰 첫 화면에 크게 놓기 (할 일 + 마이크)';w.addEventListener('click',()=>Android.pinWidget());$('#voiceBtn').after(w);
     if(Android.pinMicWidget){const m=document.createElement('button');m.type='button';m.id='pinMic';m.textContent='첫 화면에 마이크 버튼만 놓기 (누르면 바로 녹음)';m.addEventListener('click',()=>Android.pinMicWidget());w.after(m)}}}catch{}
+  /* 알림 목소리 고르기: 휴대폰에 있는 한국어 목소리를 들어 보고 고릅니다 */
+  if(Android.listVoices){
+    const box=document.createElement('details');box.id='voiceBox';
+    box.innerHTML='<summary>알림 목소리 고르기</summary><div id="vBright"></div><ul id="vList"></ul><p class="vNote">휴대폰에 들어 있는 한국어 목소리입니다. “들어보기”로 들어 보고 마음에 드는 목소리를 고르세요.</p>';
+    ($('#pinMic')||$('#voiceBtn')).after(box);
+    let pitch=1.15;try{pitch=Android.voicePitch()||1.15}catch{}
+    const P=[[1.0,'보통'],[1.15,'밝게'],[1.3,'더 밝게']];
+    const draw=()=>{
+      let v=[];try{v=JSON.parse(Android.listVoices()||'[]')}catch{}
+      $('#vBright').innerHTML='<label>목소리 밝기</label><div class="chips">'+P.map(([x,l])=>`<button type="button" data-pitch="${x}" class="${Math.abs(x-pitch)<.01?'sel':''}">${l}</button>`).join('')+'</div>';
+      $('#vList').innerHTML=v.length?v.map(o=>`<li class="vRow${o.selected?' sel':''}"><span>${esc(o.label)}${o.selected?' · 사용 중':''}</span><button type="button" data-vprev="${esc(o.name)}">들어보기</button><button type="button" data-vset="${esc(o.name)}">이 목소리로</button></li>`).join(''):'<li class="vRow">목소리를 불러오는 중이에요. 잠시 후 다시 열어 주세요.</li>';
+    };
+    box.addEventListener('toggle',()=>{if(box.open)draw()});
+    box.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.pitch){pitch=+b.dataset.pitch;Android.setVoice('',pitch);Android.previewVoice((JSON.parse(Android.listVoices()||'[]').find(o=>o.selected)||{}).name||'',pitch);draw()}
+      else if(b.dataset.vprev)Android.previewVoice(b.dataset.vprev,pitch);
+      else if(b.dataset.vset){Android.setVoice(b.dataset.vset,pitch);setTimeout(draw,300);toast('알림 목소리를 바꿨어요')}
+    });
+  }
 }
 
 /* ---------- capabilities ---------- */

@@ -20,7 +20,6 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import java.util.Locale
 
 /**
  * 알림 소리를 순서대로 들려 줍니다.
@@ -35,11 +34,22 @@ class AlarmService : Service() {
         private const val BELL_MS = 2_500L
         private const val PAUSE_MS = 4_000L
         private const val DUE_ROUNDS = 3
+        private const val PRAISE_NID = 7_777
+        private const val PRAISE_ID = "praise"
 
         fun start(c: Context, alarmId: String, title: String, text: String) {
             val i = Intent(c, AlarmService::class.java)
                 .putExtra("id", alarmId).putExtra("title", title).putExtra("text", text)
             c.startForegroundService(i)
+        }
+
+        /** "잘하셨어요! 실천 완료!" 칭찬 음성. 알림이 울리는 중이면 멈추고 말합니다. */
+        fun praise(c: Context) {
+            val s = instance
+            if (s != null) { s.startPraise(); return }
+            try {
+                c.startForegroundService(Intent(c, AlarmService::class.java).putExtra("praise", true))
+            } catch (_: Exception) {}
         }
     }
 
@@ -67,18 +77,17 @@ class AlarmService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.KOREAN
-                tts?.setSpeechRate(0.85f)
+        tts = Voices.create(this) { t ->
+            if (t != null) {
+                Voices.apply(this, t)
                 // 목소리도 "알람 음량"으로 크게 나오게 합니다.
-                tts?.setAudioAttributes(
+                t.setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
-                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) { main.post { afterVoice(utteranceId) } }
                     @Deprecated("Deprecated in Java")
@@ -90,6 +99,16 @@ class AlarmService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.getBooleanExtra("praise", false) == true) {
+            val n = androidx.core.app.NotificationCompat.Builder(this, Notif.CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_mic).setContentTitle("잘하셨어요! 실천 완료")
+                .setSilent(true).build()
+            Notif.createChannel(this)
+            if (Build.VERSION.SDK_INT >= 29) startForeground(PRAISE_NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            else startForeground(PRAISE_NID, n)
+            startPraise()
+            return START_NOT_STICKY
+        }
         alarmId = intent?.getStringExtra("id") ?: run { stopSelf(); return START_NOT_STICKY }
         title = intent.getStringExtra("title") ?: "생각실천"
         text = intent.getStringExtra("text") ?: ""
@@ -135,7 +154,30 @@ class AlarmService : Service() {
         tts?.speak(words, TextToSpeech.QUEUE_FLUSH, params, "r$round")
     }
 
+    /** 벨·반복을 멈추고 칭찬 한 마디를 한 뒤 끝냅니다. */
+    fun startPraise() {
+        main.removeCallbacksAndMessages(null)
+        stopBell()
+        tts?.stop()
+        (getSystemService(VIBRATOR_SERVICE) as? Vibrator)?.cancel()
+        round = 0; rounds = 0
+        requestFocus()
+        if (wake == null) {
+            wake = (getSystemService(POWER_SERVICE) as PowerManager)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "silcheon:praise").apply { acquire(30_000L) }
+        }
+        val say = Runnable {
+            val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
+            tts?.speak("잘하셨어요! 실천 완료!", TextToSpeech.QUEUE_FLUSH, params, PRAISE_ID)
+        }
+        if (ttsReady) main.postDelayed(say, 200)
+        else main.postDelayed({ if (ttsReady) say.run() else quiet(false) }, 2_000L)
+        // 혹시 음성 엔진이 끝을 알려 주지 않아도 10초 뒤에는 정리합니다.
+        main.postDelayed({ quiet(false) }, 10_000L)
+    }
+
     private fun afterVoice(id: String?) {
+        if (id == PRAISE_ID) { quiet(false); return }
         if (id != "r$round") return
         main.postDelayed({ nextRound() }, PAUSE_MS)
     }
