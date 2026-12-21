@@ -341,7 +341,7 @@ class MainActivity : Activity() {
         fun previewVoice(name: String, pitch: Float) = runOnUiThread {
             val t = tts ?: return@runOnUiThread
             Voices.apply(this@MainActivity, t, name, pitch)
-            t.speak("안녕하세요! 생각실천이에요. 오늘도 잘하셨어요!", TextToSpeech.QUEUE_FLUSH, null, "preview")
+            t.speak("안녕하세요! 약 드실 시간이에요. 오늘도 정말 잘하셨어요!", TextToSpeech.QUEUE_FLUSH, null, "preview")
         }
 
         /** 고른 목소리와 밝기를 저장합니다. 알림 목소리에도 똑같이 쓰입니다. */

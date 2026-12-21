@@ -38,6 +38,9 @@ header h1{margin:0;font-size:1.35rem;font-weight:900;flex:1}
 #live:empty{display:none}
 #live i{color:#7a8a84;font-style:normal;font-weight:400}
 .hint{font-size:.95rem;opacity:.9;margin-top:10px}
+.quick{display:flex;gap:8px;flex-wrap:wrap;max-width:620px;margin:12px auto 0}
+.quick button{flex:1 1 12em;background:#fff;color:var(--gd);font-weight:800;font-size:1.05rem;min-height:56px}
+.ver{color:var(--mute);font-size:.85rem;margin-top:12px;text-align:center}
 .type{display:flex;gap:8px;max-width:620px;margin:18px auto 0}
 .type input{flex:1;border:0;border-radius:14px;padding:.6rem .9rem;min-height:52px;font-size:1.05rem;background:#fff;color:#14201c}
 .type button{background:var(--gd);color:#fff;font-weight:700}
@@ -124,12 +127,13 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
   <p class="sub">실천할 때까지 기억해 드립니다.</p>
   <button id="mic" type="button" aria-label="녹음 시작"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8 21h8"/></svg></button>
   <div id="micLabel">버튼을 누르고 말씀하세요</div>
-  <div class="hint">예) “내일 오후 3시에 병원 가기” · “30분 뒤에 약 먹기”</div>
+  <div class="hint">예) “내일 오후 3시에 병원 가기” · “30분 뒤에 약 먹기”<br>“매일 아침 8시 혈압약 먹기” → 매일 알려 드려요</div>
   <div id="live"></div>
   <form class="type" id="typeForm">
     <input id="typeIn" placeholder="또는 여기에 글로 적으세요" aria-label="할 일 글로 적기" autocomplete="off">
     <button type="submit">추가</button>
   </form>
+  <div class="quick"><button type="button" id="repBtn">🔁 매일 반복 알림 만들기</button><button type="button" id="voicePick" hidden>🔊 목소리 들어보기·바꾸기</button></div>
 </div></div>
 
 <div class="prog"><div class="wrap">
@@ -146,6 +150,7 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
     <div>알림은 이 화면이 열려 있을 때 소리와 화면으로 울립니다. 휴대폰 화면을 끄지 말고 생각실천을 켜 두세요.</div>
     <button id="voiceBtn" type="button">알림을 목소리로 읽어주기: 켜짐</button>
     <div id="syncNote"></div>
+    <div class="ver">생각실천 버전 1.3.1</div>
   </div>
 </div></main>
 
@@ -157,17 +162,17 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
     <p class="heard" id="heard"></p>
     <div id="altWrap" hidden><label>혹시 이 말씀이셨나요? 누르면 바뀝니다</label><div class="chips" id="alts"></div></div>
     <button type="button" id="again">잘못 들었어요 · 다시 말하기</button>
+    <div id="repWrap">
+      <label>매일 반복할까요?</label>
+      <div class="chips" id="repChips">
+        <button type="button" data-rep="none">한 번만</button><button type="button" data-rep="daily">🔁 매일 같은 시간</button>
+      </div>
+    </div>
     <label>언제 할까요?</label>
     <div class="chips" id="dayChips">
       <button type="button" data-day="0">오늘</button><button type="button" data-day="1">내일</button><button type="button" data-day="2">모레</button><button type="button" data-day="none">시간 없이 메모</button>
     </div>
     <div class="row" id="dtRow"><input type="date" id="sDate" aria-label="날짜"><input type="time" id="sTime" aria-label="시간"></div>
-    <div id="repWrap">
-      <label>반복할까요?</label>
-      <div class="chips" id="repChips">
-        <button type="button" data-rep="none">한 번만</button><button type="button" data-rep="daily">매일 같은 시간</button>
-      </div>
-    </div>
     <div id="preWrap">
       <label>미리 알려 드릴까요?</label>
       <div class="chips" id="preChips">
@@ -350,7 +355,7 @@ function openSheet(d){
 }
 function syncSheet(){
   const has=!!draft.due;
-  $('#dtRow').hidden=!has;$('#preWrap').hidden=!has;$('#repWrap').hidden=!has;
+  $('#dtRow').hidden=!has;$('#preWrap').hidden=!has;
   $$('#repChips button').forEach(b=>b.classList.toggle('sel',b.dataset.rep===(draft.repeat||'none')));
   if(has){const d=new Date(draft.due);$('#sDate').value=ymd(d);$('#sTime').value=hm(d)}
   const diff=has?Math.round((sod(new Date(draft.due))-sod(new Date()))/864e5):null;
@@ -362,9 +367,11 @@ function syncSheet(){
 function readDT(){const [y,mo,da]=$('#sDate').value.split('-').map(Number),[h,mi]=($('#sTime').value||'09:00').split(':').map(Number);if(y)draft.due=+new Date(y,mo-1,da,h,mi)}
 const closeSheet=()=>{$('#sheetDim').classList.remove('show');draft=null;snap()};
 $('#dayChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.day;
-  if(v==='none')draft.due=null;else{const cur=draft.due?new Date(draft.due):null,now=new Date();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(+v),cur?cur.getHours():(v==='0'?Math.min(now.getHours()+1,23):9),cur?cur.getMinutes():0);draft.due=+d}
+  if(v==='none'){draft.due=null;draft.repeat='none'}else{const cur=draft.due?new Date(draft.due):null,now=new Date();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(+v),cur?cur.getHours():(v==='0'?Math.min(now.getHours()+1,23):9),cur?cur.getMinutes():0);draft.due=+d}
   syncSheet()});
-$('#repChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.repeat=b.dataset.rep;syncSheet()}});
+$('#repChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;draft.repeat=b.dataset.rep;
+  if(draft.repeat==='daily'&&!draft.due){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),9,0);if(+d<=+n)d.setDate(d.getDate()+1);draft.due=+d}
+  syncSheet()});
 $('#preChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.pre=+b.dataset.pre;syncSheet()}});
 $('#sDate').addEventListener('change',()=>{readDT();syncSheet()});$('#sTime').addEventListener('change',()=>{readDT();syncSheet()});
 $('#sText').addEventListener('input',()=>{draft.text=$('#sText').value;snap()});
@@ -412,6 +419,8 @@ document.addEventListener('click',e=>{
   else if(b.dataset.edit){const it=items[b.dataset.edit];if(it)openSheet({id:it.id,text:it.text,due:it.due,pre:it.pre||0,repeat:it.repeat||'none'})}
   else if(b.dataset.alt!=null&&draft){const p=parse(draft.alts[+b.dataset.alt]);Object.assign(draft,{text:p.text,heard:draft.alts[+b.dataset.alt]});if(p.due)draft.due=p.due;$('#sText').value=p.text;$('#heard').textContent='들은 말: “'+draft.heard+'”';syncSheet()}
 });
+$('#repBtn').addEventListener('click',()=>{const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),9,0);if(+d<=+n)d.setDate(d.getDate()+1);
+  openSheet({text:'',due:+d,repeat:'daily',pre:0});$('#sTitle').textContent='매일 반복 알림 만들기';toast('할 일을 적고, 시간을 고른 뒤 저장하세요')});
 $('#typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeIn').value.trim();if(!v){$('#typeIn').focus();return}$('#typeIn').value='';openSheet(parse(v))});
 
 /* ---------- toast ---------- */
@@ -516,10 +525,12 @@ if(window.Android){
   /* 알림 목소리 고르기: 휴대폰에 있는 한국어 목소리를 들어 보고 고릅니다 */
   if(Android.listVoices){
     const box=document.createElement('details');box.id='voiceBox';
-    box.innerHTML='<summary>알림 목소리 고르기</summary><div id="vBright"></div><ul id="vList"></ul><p class="vNote">휴대폰에 들어 있는 한국어 목소리입니다. “들어보기”로 들어 보고 마음에 드는 목소리를 고르세요.</p>';
+    box.innerHTML='<summary>알림 목소리 고르기</summary><div id="vBright"></div><ul id="vList"></ul><p class="vNote">① 밝기를 고르고 ② 여성 목소리마다 “들어보기”를 눌러 보세요. ③ 마음에 들면 “이 목소리로”를 누르세요. 휴대폰에 들어 있는 한국어 목소리만 나옵니다.</p>';
     ($('#pinMic')||$('#voiceBtn')).after(box);
-    let pitch=1.15;try{pitch=Android.voicePitch()||1.15}catch{}
-    const P=[[1.0,'보통'],[1.15,'밝게'],[1.3,'더 밝게']];
+    $('#voicePick').hidden=false;
+    $('#voicePick').addEventListener('click',()=>{box.open=true;draw();box.scrollIntoView({behavior:'smooth',block:'start'})});
+    let pitch=1.25;try{pitch=Android.voicePitch()||1.25}catch{}
+    const P=[[1.0,'보통'],[1.25,'밝게'],[1.4,'더 밝게 (젊게)']];
     const draw=()=>{
       let v=[];try{v=JSON.parse(Android.listVoices()||'[]')}catch{}
       $('#vBright').innerHTML='<label>목소리 밝기</label><div class="chips">'+P.map(([x,l])=>`<button type="button" data-pitch="${x}" class="${Math.abs(x-pitch)<.01?'sel':''}">${l}</button>`).join('')+'</div>';
