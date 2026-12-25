@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">생각실천</string>
+    <string name="app_name">생기실</string>
     <string name="widget_title">내생각</string>
     <string name="speak">바로 말하기</string>
     <string name="widget_desc">다음 할 일과 크게 누르는 말하기 버튼</string>
-    <string name="widget_mic_desc">누르면 바로 녹음되는 생각실천 마이크</string>
+    <string name="widget_mic_desc">누르면 바로 녹음되는 생기실 마이크</string>
 </resources>

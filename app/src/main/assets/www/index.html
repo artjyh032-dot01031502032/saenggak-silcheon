@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>생각실천</title>
-<meta name="claude:search" content="생각실천은 떠오른 생각이나 할 일을 말로 녹음하면 글자로 바꿔 저장하고, 정한 시간 전에 소리와 음성으로 알려 주는 기억 도우미 앱입니다. 큰 마이크 버튼, 큰 글씨, 실천 확인 버튼으로 실버세대가 쓰기 쉽게 만든 초록색 화면입니다. 음성 메모, 할 일 알림, 리마인더, 약속 알림 앱과 비슷합니다.">
+<title>생기실</title>
+<meta name="claude:search" content="생기실(생각을 기록하고 실천 확인)은 떠오른 생각이나 할 일을 말로 녹음하면 글자로 바꿔 저장하고, 정한 시간 전에 소리와 음성으로 알려 주는 기억 도우미 앱입니다. 큰 마이크 버튼, 큰 글씨, 실천 확인 버튼으로 실버세대가 쓰기 쉽게 만든 초록색 화면입니다. 음성 메모, 할 일 알림, 리마인더, 약속 알림 앱과 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -22,8 +22,24 @@ header{background:var(--g);color:#fff}
 header .wrap{display:flex;align-items:center;gap:12px;padding-block:12px}
 .logo{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
 .logo svg{width:24px;height:24px}
-header h1{margin:0;font-size:1.35rem;font-weight:900;flex:1}
-#bigBtn{background:rgba(255,255,255,.16);color:#fff;font-weight:700;padding:.3rem .9rem}
+header h1{margin:0;font-size:1.5rem;font-weight:900;flex:1;line-height:1.15}
+header h1 small{display:block;font-size:.95rem;font-weight:700;opacity:.92}
+#setBtn{background:rgba(255,255,255,.16);color:#fff;font-weight:800;padding:.3rem .9rem;font-size:1.05rem}
+.toSet{display:block;width:100%;margin-top:28px;background:var(--soft);color:var(--ink);font-weight:700;min-height:56px}
+#setPage{position:fixed;inset:0;background:var(--bg);z-index:15;overflow:auto;padding-bottom:30px}
+.setHead{position:sticky;top:0;background:var(--g);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 14px;z-index:1}
+.setHead b{font-size:1.35rem}
+.setHead button{background:rgba(255,255,255,.18);color:#fff;font-weight:800}
+.setSec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1rem;margin-top:14px}
+.setSec h3{margin:0 0 8px;font-size:1.2rem}
+.setSec p{margin:.3rem 0 .6rem}
+.setSec .small{color:var(--mute);font-size:.92rem}
+.setSec label{display:block;font-weight:700;margin:14px 0 6px}
+.setSec>button,#pinSlot button{display:block;width:100%;min-height:56px;margin-top:8px;background:var(--soft);color:var(--ink);font-weight:700}
+#repBtn{background:var(--g)!important;color:#fff!important}
+#moreBox{margin-top:16px;background:var(--soft);border-radius:14px;padding:0 .8rem .8rem}
+#moreBox .chips button:not(.sel){background:var(--card)}
+#moreBox summary{min-height:52px;display:flex;align-items:center;font-weight:800;cursor:pointer}
 .hero{background:var(--g);color:#fff;padding:8px 0 36px;text-align:center}
 .hero h2{font-size:clamp(1.7rem,6vw,2.6rem);line-height:1.15;margin:.2em 0 .15em;font-weight:900}
 .hero p.sub{margin:0 0 22px;font-size:1.05rem;opacity:.92}
@@ -72,7 +88,7 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
 .note{color:var(--mute);font-size:.9rem;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
 #voiceBtn{background:var(--soft);color:var(--ink);font-size:.95rem;margin-top:8px}
 #pinMic{background:var(--soft);color:var(--ink);font-weight:700;font-size:1.05rem;margin-top:8px;display:block;width:100%;min-height:56px}
-#voiceBox{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 1rem 1rem}
+#voiceBox{margin-top:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 1rem 1rem}
 #voiceBox summary{margin:0;min-height:56px}
 #vBright label{display:block;font-weight:700;margin:4px 0 6px}
 #vList{margin-top:12px;gap:8px}
@@ -94,7 +110,7 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
 .chips button{background:var(--soft);color:var(--ink);font-weight:700}
 .chips button.sel{background:var(--g);color:#fff}
 .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.row input{flex:1 1 140px;min-height:52px;border:2px solid var(--line);border-radius:14px;padding:.4rem .7rem;font-size:1.1rem;background:var(--bg)}
+.row input{flex:1 1 100%;min-width:0;min-height:52px;border:2px solid var(--line);border-radius:14px;padding:.4rem .7rem;font-size:1.1rem;background:var(--bg)}
 .sum{background:var(--soft);border-radius:14px;padding:.7rem 1rem;margin-top:16px;font-weight:700;font-size:1.1rem}
 .acts{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
 .acts button{flex:1 1 120px;font-weight:900;font-size:1.1rem;min-height:56px}
@@ -110,16 +126,17 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
 #aWhen{color:var(--mute);margin:0}
 #alarm .acts{flex-direction:column}
 #alarm .acts button{flex:none;width:100%}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14201c;color:#fff;border-radius:14px;padding:.6rem .8rem .6rem 1.1rem;display:none;align-items:center;gap:12px;z-index:30;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(94vw,560px);box-sizing:border-box;font-size:1.05rem;justify-content:space-between;background:#14201c;color:#fff;border-radius:14px;padding:.6rem .8rem .6rem 1.1rem;display:none;align-items:center;gap:12px;z-index:30;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 #toast.show{display:flex}
-#toast button{background:#2f6f5e;color:#fff;font-weight:700}
+#toastMsg{white-space:pre-line}
+#toast button{background:#2f6f5e;color:#fff;font-weight:800;white-space:nowrap;flex:none;min-height:48px}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#16856b" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="#16856b"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8 21h8"/></svg></div>
-  <h1>생각실천</h1>
-  <button id="bigBtn" type="button">글자 크게</button>
+  <h1>생기실<small>생각을 기록하고 실천 확인</small></h1>
+  <button id="setBtn" type="button" aria-label="설정 열기">⚙ 설정</button>
 </div></header>
 
 <div class="hero"><div class="wrap">
@@ -127,13 +144,12 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
   <p class="sub">실천할 때까지 기억해 드립니다.</p>
   <button id="mic" type="button" aria-label="녹음 시작"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8 21h8"/></svg></button>
   <div id="micLabel">버튼을 누르고 말씀하세요</div>
-  <div class="hint">예) “내일 오후 3시에 병원 가기” · “30분 뒤에 약 먹기”<br>“매일 아침 8시 혈압약 먹기” → 매일 알려 드려요</div>
+  <div class="hint">예) “내일 오후 3시 병원” · “평일 아침 8시 혈압약”</div>
   <div id="live"></div>
   <form class="type" id="typeForm">
     <input id="typeIn" placeholder="또는 여기에 글로 적으세요" aria-label="할 일 글로 적기" autocomplete="off">
     <button type="submit">추가</button>
   </form>
-  <div class="quick"><button type="button" id="repBtn">🔁 매일 반복 알림 만들기</button><button type="button" id="voicePick" hidden>🔊 목소리 들어보기·바꾸기</button></div>
 </div></div>
 
 <div class="prog"><div class="wrap">
@@ -146,13 +162,31 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
   <section id="secUp" hidden><h3>다가오는 일</h3><ul id="listUp"></ul></section>
   <section id="secMemo" hidden><h3>떠오른 생각 <small>시간을 정하지 않은 메모</small></h3><ul id="listMemo"></ul></section>
   <details id="secDone" hidden><summary>실천 완료 <span id="doneCount"></span></summary><ul id="listDone"></ul></details>
-  <div class="note">
-    <div>알림은 이 화면이 열려 있을 때 소리와 화면으로 울립니다. 휴대폰 화면을 끄지 말고 생각실천을 켜 두세요.</div>
-    <button id="voiceBtn" type="button">알림을 목소리로 읽어주기: 켜짐</button>
-    <div id="syncNote"></div>
-    <div class="ver">생각실천 버전 1.3.1</div>
-  </div>
+  <button type="button" class="toSet" id="setBtn2">⚙ 설정 · 목소리 · 반복 알림 · 첫 화면 위젯</button>
 </div></main>
+
+<!-- 설정 화면: 자세한 것은 모두 여기에 -->
+<div id="setPage" hidden role="dialog" aria-labelledby="setTitle">
+  <div class="setHead"><button type="button" id="setBack">← 돌아가기</button><b id="setTitle">설정</b></div>
+  <div class="wrap">
+    <section class="setSec"><h3>글자 크기</h3><button id="bigBtn" type="button">글자 크게</button></section>
+    <section class="setSec"><h3>알림</h3>
+      <p id="alarmNote">알림은 이 화면이 열려 있을 때 소리와 화면으로 울립니다. 휴대폰 화면을 끄지 말고 생기실을 켜 두세요.</p>
+      <button id="voiceBtn" type="button">알림을 목소리로 읽어주기: 켜짐</button>
+      <label>미리 알림 (처음 정해 둘 값)</label>
+      <div class="chips" id="defPre"><button type="button" data-pre="0">제시간에만</button><button type="button" data-pre="10">10분 전</button><button type="button" data-pre="30">30분 전</button><button type="button" data-pre="60">1시간 전</button></div>
+    </section>
+    <section class="setSec"><h3>반복 알림</h3>
+      <p>🔁 <b>매일</b>: 하루도 빠짐없이<br><b>공휴일 빼고 매일</b>: 설·추석·국경일·대체공휴일·선거일은 쉽니다<br><b>평일만</b>: 토요일·일요일·공휴일은 쉽니다</p>
+      <p class="small">말로 해도 됩니다: “공휴일 빼고 매일 아침 7시 운동”, “평일 8시 혈압약”. 공휴일은 2026~2030년 달력 기준입니다.</p>
+      <button type="button" id="repBtn">🔁 반복 알림 만들기</button>
+    </section>
+    <section class="setSec" id="voiceSec" hidden><h3>알림 목소리</h3><div id="voiceSlot"></div></section>
+    <section class="setSec" id="pinSec" hidden><h3>휴대폰 첫 화면에 놓기</h3><div id="pinSlot"></div></section>
+    <div id="syncNote"></div>
+    <div class="ver">생기실 버전 1.5.0</div>
+  </div>
+</div>
 
 <div class="dim" id="sheetDim">
   <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
@@ -162,23 +196,25 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
     <p class="heard" id="heard"></p>
     <div id="altWrap" hidden><label>혹시 이 말씀이셨나요? 누르면 바뀝니다</label><div class="chips" id="alts"></div></div>
     <button type="button" id="again">잘못 들었어요 · 다시 말하기</button>
-    <div id="repWrap">
-      <label>매일 반복할까요?</label>
-      <div class="chips" id="repChips">
-        <button type="button" data-rep="none">한 번만</button><button type="button" data-rep="daily">🔁 매일 같은 시간</button>
-      </div>
-    </div>
     <label>언제 할까요?</label>
     <div class="chips" id="dayChips">
       <button type="button" data-day="0">오늘</button><button type="button" data-day="1">내일</button><button type="button" data-day="2">모레</button><button type="button" data-day="none">시간 없이 메모</button>
     </div>
     <div class="row" id="dtRow"><input type="date" id="sDate" aria-label="날짜"><input type="time" id="sTime" aria-label="시간"></div>
+    <details id="moreBox"><summary>반복 · 미리 알림 고르기</summary>
+    <div id="repWrap">
+      <label>반복할까요?</label>
+      <div class="chips" id="repChips">
+        <button type="button" data-rep="none">한 번만</button><button type="button" data-rep="daily">🔁 매일</button><button type="button" data-rep="noholiday">공휴일 빼고 매일</button><button type="button" data-rep="weekdays">평일만</button>
+      </div>
+    </div>
     <div id="preWrap">
       <label>미리 알려 드릴까요?</label>
       <div class="chips" id="preChips">
         <button type="button" data-pre="0">제시간에만</button><button type="button" data-pre="10">10분 전</button><button type="button" data-pre="30">30분 전</button><button type="button" data-pre="60">1시간 전</button>
       </div>
     </div>
+    </details>
     <div class="sum" id="sSum"></div>
     <div class="acts">
       <button type="button" class="sec" id="sCancel">취소</button>
@@ -214,13 +250,18 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
 const WD='일월화수목금토';
+/* 대한민국 공휴일 (대체공휴일·선거일 포함, 2026~2030). Holidays.kt 와 같아야 합니다. */
+const HOL=new Set('2026-01-01 2026-02-16 2026-02-17 2026-02-18 2026-03-01 2026-03-02 2026-05-05 2026-05-24 2026-05-25 2026-06-03 2026-06-06 2026-08-15 2026-08-17 2026-09-24 2026-09-25 2026-09-26 2026-10-03 2026-10-05 2026-10-09 2026-12-25 2027-01-01 2027-02-06 2027-02-07 2027-02-08 2027-02-09 2027-03-01 2027-05-05 2027-05-13 2027-06-06 2027-08-15 2027-08-16 2027-09-14 2027-09-15 2027-09-16 2027-10-03 2027-10-04 2027-10-09 2027-10-11 2027-12-25 2027-12-27 2028-01-01 2028-01-26 2028-01-27 2028-01-28 2028-03-01 2028-04-12 2028-05-02 2028-05-05 2028-06-06 2028-08-15 2028-10-02 2028-10-03 2028-10-04 2028-10-05 2028-10-09 2028-12-25 2029-01-01 2029-02-12 2029-02-13 2029-02-14 2029-03-01 2029-05-05 2029-05-07 2029-05-20 2029-05-21 2029-06-06 2029-08-15 2029-09-21 2029-09-22 2029-09-23 2029-09-24 2029-10-03 2029-10-09 2029-12-25 2030-01-01 2030-02-02 2030-02-03 2030-02-04 2030-02-05 2030-03-01 2030-05-05 2030-05-06 2030-05-09 2030-06-06 2030-08-15 2030-09-11 2030-09-12 2030-09-13 2030-10-03 2030-10-09 2030-12-25'.split(' '));
+const REP={daily:'매일',noholiday:'공휴일 빼고 매일',weekdays:'평일마다'};
+const isRep=it=>!!REP[it&&it.repeat];
+const okDay=(mode,ms)=>{const d=new Date(ms);if(mode==='noholiday')return !HOL.has(ymd(d));if(mode==='weekdays')return d.getDay()>=1&&d.getDay()<=5&&!HOL.has(ymd(d));return true};
 function korTime(d){let h=d.getHours(),m=d.getMinutes();const ap=h<12?'오전':'오후';h=h%12||12;return ap+' '+h+'시'+(m?' '+m+'분':'')}
 function dayLabel(d){const diff=Math.round((sod(d)-sod(new Date()))/864e5);return diff===0?'오늘':diff===1?'내일':diff===2?'모레':diff===-1?'어제':(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')'}
 const whenText=ms=>{const d=new Date(ms);return dayLabel(d)+' '+korTime(d)};
 const preText=p=>p?(p>=60?p/60+'시간':p+'분')+' 전에 미리 알림':'제시간에 알림';
 
 /* ---------- storage ---------- */
-let items={}, pref={big:false,voice:true};
+let items={}, pref={big:false,voice:true,pre:10};
 try{items=JSON.parse(localStorage.getItem(KEY))||{}}catch{items={}}
 try{pref=Object.assign(pref,JSON.parse(localStorage.getItem(PREF))||{})}catch{}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch{};syncAlarms()};
@@ -228,8 +269,8 @@ function syncAlarms(){
   if(!window.Android)return;const now=Date.now(),a=[];
   for(const it of Object.values(items)){
     if(it.done||!it.due)continue;
-    if(it.pre&&!it.preFired&&it.due-it.pre*60000>now)a.push({id:it.id+':pre',at:it.due-it.pre*60000,text:it.text,rep:it.repeat==='daily',title:(it.pre>=60?it.pre/60+'시간':it.pre+'분')+' 뒤에 할 일이 있어요'});
-    if(!it.fired&&it.due>now)a.push({id:it.id+':due',at:it.due,text:it.text,rep:it.repeat==='daily',title:'지금 실천할 시간이에요'});
+    if(it.pre&&!it.preFired&&it.due-it.pre*60000>now)a.push({id:it.id+':pre',at:it.due-it.pre*60000,text:it.text,rep:isRep(it)?it.repeat:false,off:it.pre*60000,title:(it.pre>=60?it.pre/60+'시간':it.pre+'분')+' 뒤에 할 일이 있어요'});
+    if(!it.fired&&it.due>now)a.push({id:it.id+':due',at:it.due,text:it.text,rep:isRep(it)?it.repeat:false,title:'지금 실천할 시간이에요'});
   }
   try{Android.syncAlarms(JSON.stringify(a))}catch{}
 }
@@ -254,22 +295,29 @@ function merge(snap){
 }
 
 /* ---------- Korean time parsing ---------- */
-const NW={'한':1,'두':2,'세':3,'네':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10,'열한':11,'열두':12,'스무':20,'십':10,'이십':20,'삼십':30,'사십':40,'오십':50};
-const NUM='(\\d{1,3}|열한|열두|다섯|여섯|일곱|여덟|아홉|스무|이십|삼십|사십|오십|십|한|두|세|네|열)';
+const NW={'한':1,'두':2,'세':3,'네':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9,'열':10,'스무':20,'스물':20};
+(()=>{const U={'한':1,'하나':1,'두':2,'둘':2,'세':3,'셋':3,'네':4,'넷':4,'다섯':5,'여섯':6,'일곱':7,'여덟':8,'아홉':9};
+  for(const k in U){NW['열'+k]=10+U[k];if(U[k]<=4)NW['스물'+k]=20+U[k]}
+  const S=['','일','이','삼','사','오','육','칠','팔','구'];
+  for(let t=1;t<=5;t++)for(let u=0;u<=9;u++)NW[(t>1?S[t]:'')+'십'+S[u]]=t*10+u;})();
+const NUM='(\\d{1,3}|'+Object.keys(NW).sort((a,b)=>b.length-a.length).join('|')+')';
 const num=s=>/^\d+$/.test(s)?+s:NW[s];
 function parse(raw){
   const r=parseOnce(raw);
   if(!r.daily)return r;
-  // "매일 …": 시간이 없으면 아침 9시, 지난 시간이면 내일부터
+  // 반복: 시간이 없으면 아침 9시, 지난 시간이거나 알리지 않는 날이면 다음 알릴 날부터
   let due=r.due;
   if(!due){const d=new Date();d.setHours(9,0,0,0);due=+d}
-  if(due<=Date.now()){const d=new Date(due);d.setDate(d.getDate()+1);due=+d}
-  return {text:r.text,due,repeat:'daily'};
+  due=fitDay(r.daily,due);
+  return {text:r.text,due,repeat:r.daily};
 }
 function parseOnce(raw){
-  let t=' '+raw+' ', x, now=new Date();
+  let t=' '+raw.replace(/(오늘|내일|모레|글피)(?=\d)/g,'$1 ')+' ', x, now=new Date();
   const cut=re=>{const m=t.match(re);if(m)t=t.replace(m[0],' ');return m};
-  const daily=!!cut(/(매일\s*매일|날마다|매일|하루도\s*빠짐없이)\s*(마다)?/);
+  const wkd=!!cut(/(평일|주중|주말\s*(이랑|과|하고|및|,)?\s*(공휴일|휴일|빨간\s*날)?\s*(은|는|에는)?\s*(빼고|제외하고|제외|말고|알리지\s*(말고|않게|않고|마))|월요일\s*부터\s*금요일\s*(까지)?)\s*(마다|에만|만|에는|에)?/);
+  const noh=!!cut(/(공휴일|휴일|빨간\s*날|쉬는\s*날|노는\s*날)\s*(은|는|에는|엔)?\s*(빼고|제외하고|제외|말고|알리지\s*(말고|않게|않고|마))\s*(는)?/);
+  const dly=!!cut(/(매일\s*매일|날마다|매일|하루도\s*빠짐없이)\s*(마다)?/);
+  const daily=wkd?'weekdays':noh?'noholiday':dly?'daily':'';
   const clean=()=>t.replace(/\s+/g,' ').trim().replace(/^(에|에는|은|는|까지)\s+/,'').replace(/[.。!]+$/,'').trim()||raw.trim();
   if(x=cut(new RegExp(NUM+'\\s*시간\\s*(반)?\\s*(뒤|후|있다가)에?'))) return {text:clean(),due:+now+(num(x[1])*60+(x[2]?30:0))*60000,rel:1};
   if(x=cut(new RegExp(NUM+'\\s*분\\s*(뒤|후|있다가)에?'))) return {text:clean(),due:+now+num(x[1])*60000,rel:1};
@@ -283,7 +331,9 @@ function parseOnce(raw){
     base=new Date(now.getFullYear(),now.getMonth(),now.getDate()+diff);
   }
   if(x=cut(/(\d{1,2})\s*:\s*(\d{2})/)){h=+x[1];m=+x[2]}
-  else if(x=cut(new RegExp('(오전|오후|아침|점심|낮|저녁|밤|새벽)?\\s*'+NUM+'\\s*시\\s*(반|'+NUM+'\\s*분)?\\s*(에는|에|까지|쯤|경)?(?=\\s)'))){per=x[1];h=num(x[2]);m=x[3]?(x[3]==='반'?30:num(x[4])):0}
+  else if(x=cut(new RegExp('(오전|오후|아침|점심|낮|저녁|밤|새벽)?\\s*'+NUM+'\\s*시(?!간)\\s*(반|'+NUM+'\\s*분)?\\s*(?:(쯤에|경에|쯤|경|까지는|까지|부터|에는|에)(?=\\s|$))?'))){per=x[1];h=num(x[2]);m=x[3]?(x[3]==='반'?30:num(x[4])):0}
+  else if(x=cut(/(낮\s*)?(정오|열두\s*시\s*정각)\s*(에|쯤)?/)){h=12;m=0;per='낮'}
+  else if(x=cut(/(밤\s*)?자정\s*(에|쯤)?/)){h=23;m=59;per='set'}
   else if(x=cut(/(아침|점심|저녁|자기\s*전)\s*(에|때|먹고)?/)){per='set';h={'아침':8,'점심':12,'저녁':19}[x[1]]??21}
   if(h!=null&&per&&per!=='set'){
     if(/오후|저녁|밤/.test(per)&&h<12)h+=12;
@@ -295,11 +345,12 @@ function parseOnce(raw){
   if(h==null)h=9;
   else if(!per&&h>=1&&h<=6)h+=12;
   let due=new Date(day.getFullYear(),day.getMonth(),day.getDate(),h,m);
-  if(!base&&due<now){
-    // 오전/오후를 말하지 않았으면 저녁 시간(밤 10시 전)으로 먼저 보고, 아니면 내일 같은 시간
+  const isToday=!base||sod(base)===sod(now);
+  if(isToday&&due<now){
+    // 오전/오후를 말하지 않았으면 오후 시간으로 먼저 봅니다 ("오늘 7시" → 저녁 7시)
     const pm=new Date(+due+12*36e5);
-    if(!per&&h<12&&pm>now&&pm.getHours()<22)due=pm;
-    else due.setDate(due.getDate()+1);
+    if(!per&&h<12&&pm>now&&(base||pm.getHours()<22)&&!daily)due=pm;
+    else if(!base)due.setDate(due.getDate()+1);
   }
   if(wk&&due<now)due.setDate(due.getDate()+7);
   return {text:clean(),due:+due,daily};
@@ -309,7 +360,7 @@ function parseOnce(raw){
 function card(it,kind){
   const d=it.due?new Date(it.due):null;
   const when=kind==='memo'?'떠오른 생각':kind==='done'?'실천함 · '+whenText(it.doneAt):(kind==='over'?'⚠ ':'')+whenText(it.due);
-  const meta=kind==='done'||kind==='memo'?'':(it.repeat==='daily'?'매일 반복 · ':'')+preText(it.pre);
+  const meta=kind==='done'||kind==='memo'?'':(isRep(it)?(it.repeat==='daily'?'매일 반복':REP[it.repeat])+' · ':'')+preText(it.pre);
   return `<li class="it ${kind==='over'?'over':''} ${kind==='done'?'done':''}"><button type="button" class="body" data-edit="${esc(it.id)}"><span class="when">${esc(when)}</span><span class="txt">${esc(it.text)}</span>${meta?`<span class="meta">${esc(meta)}</span>`:''}</button>`+
     (kind==='done'?`<button type="button" class="chk" data-undo="${esc(it.id)}">다시<br>하기</button>`:`<button type="button" class="chk" data-done="${esc(it.id)}"><span>✓</span>실천</button>`)+`</li>`;
 }
@@ -342,7 +393,7 @@ function render(){
 /* ---------- sheet ---------- */
 let draft=null;
 function openSheet(d){
-  draft=Object.assign({pre:10},d);
+  draft=Object.assign({pre:pref.pre??10},d);draft.orig=d.text||'';
   if(!d.id&&draft.due&&draft.due-Date.now()<=20*60000)draft.pre=0; // 곧 할 일은 미리 알림 없이
   $('#sTitle').textContent=draft.id?'할 일 고치기':'이렇게 기억할까요?';
   $('#sText').value=draft.text||'';
@@ -351,6 +402,7 @@ function openSheet(d){
   const al=(draft.alts||[]).filter(a=>a!==draft.heard);
   $('#altWrap').hidden=!al.length;$('#alts').innerHTML=al.map(a=>`<button type="button" data-alt="${draft.alts.indexOf(a)}">${esc(a)}</button>`).join('');
   $('#again').hidden=!draft.heard||!dict;
+  $('#moreBox').open=isRep(draft);
   syncSheet();$('#sheetDim').classList.add('show');setTimeout(()=>$('#sText').focus({preventScroll:true}),50);
 }
 function syncSheet(){
@@ -361,7 +413,7 @@ function syncSheet(){
   const diff=has?Math.round((sod(new Date(draft.due))-sod(new Date()))/864e5):null;
   $$('#dayChips button').forEach(b=>b.classList.toggle('sel',b.dataset.day==='none'?!has:has&&+b.dataset.day===diff));
   $$('#preChips button').forEach(b=>b.classList.toggle('sel',+b.dataset.pre===draft.pre));
-  $('#sSum').textContent=has?(draft.repeat==='daily'?'매일 '+korTime(new Date(draft.due))+'에 알려 드려요':whenText(draft.due)+'에 알려 드려요')+(draft.pre?' ('+preText(draft.pre)+')':''):'시간 없이 “떠오른 생각”에 보관해요';
+  $('#sSum').textContent=has?(isRep(draft)?REP[draft.repeat]+' '+korTime(new Date(draft.due))+'에 알려 드려요'+(fitDay(draft.repeat,draft.due)!==draft.due?' (첫 알림: '+whenText(fitDay(draft.repeat,draft.due))+')':''):whenText(draft.due)+'에 알려 드려요')+(draft.pre?' ('+preText(draft.pre)+')':''):'시간 없이 “떠오른 생각”에 보관해요';
   snap();
 }
 function readDT(){const [y,mo,da]=$('#sDate').value.split('-').map(Number),[h,mi]=($('#sTime').value||'09:00').split(':').map(Number);if(y)draft.due=+new Date(y,mo-1,da,h,mi)}
@@ -370,36 +422,42 @@ $('#dayChips').addEventListener('click',e=>{const b=e.target.closest('button');i
   if(v==='none'){draft.due=null;draft.repeat='none'}else{const cur=draft.due?new Date(draft.due):null,now=new Date();const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(+v),cur?cur.getHours():(v==='0'?Math.min(now.getHours()+1,23):9),cur?cur.getMinutes():0);draft.due=+d}
   syncSheet()});
 $('#repChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;draft.repeat=b.dataset.rep;
-  if(draft.repeat==='daily'&&!draft.due){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),9,0);if(+d<=+n)d.setDate(d.getDate()+1);draft.due=+d}
+  if(isRep(draft)&&!draft.due){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),9,0);if(+d<=+n)d.setDate(d.getDate()+1);draft.due=+d}
   syncSheet()});
 $('#preChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.pre=+b.dataset.pre;syncSheet()}});
 $('#sDate').addEventListener('change',()=>{readDT();syncSheet()});$('#sTime').addEventListener('change',()=>{readDT();syncSheet()});
-$('#sText').addEventListener('input',()=>{draft.text=$('#sText').value;snap()});
+$('#sText').addEventListener('input',()=>{draft.text=$('#sText').value;
+  clearTimeout(window._sT);window._sT=setTimeout(()=>{if(!draft)return;const v=$('#sText').value.trim();if(v!==draft.orig.trim()&&/[시분:]/.test(v)){const r=parse(v);if(r.due&&r.text!==v){draft.due=r.due;if(r.repeat)draft.repeat=r.repeat;syncSheet()}}},600);snap()});
 $('#sCancel').addEventListener('click',closeSheet);
 $('#again').addEventListener('click',()=>{closeSheet();$('#mic').click()});
 $('#sheetDim').addEventListener('click',e=>{if(e.target.id==='sheetDim')closeSheet()});
 $('#sDel').addEventListener('click',()=>{const b=$('#sDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='정말 지울까요? 한 번 더 누르세요';return}
   b.dataset.sure='';const old=items[draft.id];remove(draft.id);closeSheet();toast('지웠어요',()=>put(old))});
-$('#sheet').addEventListener('submit',e=>{e.preventDefault();const text=$('#sText').value.trim();if(!text){$('#sText').focus();return}
+$('#sheet').addEventListener('submit',e=>{e.preventDefault();let text=$('#sText').value.trim();if(!text){$('#sText').focus();return}
   if(draft.due)readDT();
+  if(text!==draft.orig.trim()){const r=parse(text);if(r.due&&r.text!==text){text=r.text;draft.due=r.due;if(r.repeat)draft.repeat=r.repeat;if(draft.pre&&r.due-Date.now()<=20*60000)draft.pre=0}}
+  const r=commit(draft,text);closeSheet();toast(r.msg);say(r.it.due?r.msg+'. '+r.it.text:r.msg);
+});
+function commit(draft,text){
   const prev=draft.id?items[draft.id]:null;
   const it=Object.assign({},prev||{id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),created:Date.now(),done:false},{text,due:draft.due||null,pre:draft.due?draft.pre:0});
-  it.repeat=draft.due&&draft.repeat==='daily'?'daily':'none';
-  if(it.repeat==='daily'){const d=new Date(it.due);it.rt=d.getHours()*60+d.getMinutes();if(it.due<=Date.now()-60000)it.due=nextDaily(it,it.due)}else delete it.rt;
+  it.repeat=draft.due&&REP[draft.repeat]?draft.repeat:'none';
+  if(isRep(it)){const d=new Date(it.due);it.rt=d.getHours()*60+d.getMinutes();it.due=fitDay(it.repeat,it.due)}else delete it.rt;
   if(!prev||prev.due!==it.due||prev.pre!==it.pre||prev.repeat!==it.repeat){it.fired=false;it.preFired=!it.due||!it.pre||(it.due-it.pre*60000)<=Date.now()}
   if(it.due&&it.due<=Date.now()-60000&&!it.done){it.fired=true}
-  put(it);closeSheet();
-  const msg=it.due?(it.repeat==='daily'?'매일 '+korTime(new Date(it.due)):whenText(it.due))+'에 알려 드릴게요':'생각을 보관했어요';
-  toast(msg);say(it.due?msg+'. '+it.text:msg);
-});
+  put(it);
+  const msg=it.due?(isRep(it)?REP[it.repeat]+' '+korTime(new Date(it.due))+'에 알려 드릴게요'+(it.repeat!=='daily'?'. 첫 알림은 '+whenText(it.due):''):whenText(it.due)+'에 알려 드릴게요'):'생각을 보관했어요';
+  return {it,msg,prev};
+}
 
 /* ---------- 실천 완료 (매일 반복이면 기록을 남기고 다음 날로) ---------- */
-function nextDaily(it,from){const d=new Date(from);d.setDate(d.getDate()+1);if(it.rt!=null)d.setHours(Math.floor(it.rt/60),it.rt%60,0,0);while(+d<=Date.now())d.setDate(d.getDate()+1);return +d}
+function nextDaily(it,from){const d=new Date(from);d.setDate(d.getDate()+1);if(it.rt!=null)d.setHours(Math.floor(it.rt/60),it.rt%60,0,0);for(let i=0;i<400&&(+d<=Date.now()||!okDay(it.repeat,+d));i++)d.setDate(d.getDate()+1);return +d}
+function fitDay(mode,due){const d=new Date(due);for(let i=0;i<400&&(+d<=Date.now()-60000||!okDay(mode,+d));i++)d.setDate(d.getDate()+1);return +d}
 function doneItem(it,at){
   at=at||Date.now();
   try{window.Android&&Android.stopAlarm(it.id)}catch{}
   const before=Object.assign({},it);
-  if(it.repeat==='daily'&&it.due){
+  if(isRep(it)&&it.due){
     const log={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:it.text,due:it.due,done:true,doneAt:at,created:at,fromRepeat:it.id};
     put(log);
     const nx=nextDaily(it,it.due);
@@ -414,18 +472,18 @@ function praise(){if(window.Android&&Android.praise){try{Android.praise()}catch{
 /* ---------- list actions ---------- */
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.done){const it=items[b.dataset.done];if(!it)return;const undo=doneItem(it);toast(it.repeat==='daily'?'잘하셨어요! 내일 '+korTime(new Date(it.due))+'에 또 알려 드릴게요':'잘하셨어요! 실천 완료',undo);praise()}
+  if(b.dataset.done){const it=items[b.dataset.done];if(!it)return;const undo=doneItem(it);toast(isRep(it)?'잘하셨어요! '+whenText(it.due)+'에 또 알려 드릴게요':'잘하셨어요! 실천 완료',undo);praise()}
   else if(b.dataset.undo){const it=items[b.dataset.undo];if(it)put(Object.assign(it,{done:false,doneAt:null}))}
   else if(b.dataset.edit){const it=items[b.dataset.edit];if(it)openSheet({id:it.id,text:it.text,due:it.due,pre:it.pre||0,repeat:it.repeat||'none'})}
   else if(b.dataset.alt!=null&&draft){const p=parse(draft.alts[+b.dataset.alt]);Object.assign(draft,{text:p.text,heard:draft.alts[+b.dataset.alt]});if(p.due)draft.due=p.due;$('#sText').value=p.text;$('#heard').textContent='들은 말: “'+draft.heard+'”';syncSheet()}
 });
-$('#repBtn').addEventListener('click',()=>{const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),9,0);if(+d<=+n)d.setDate(d.getDate()+1);
+$('#repBtn').addEventListener('click',()=>{closeSet();const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),9,0);if(+d<=+n)d.setDate(d.getDate()+1);
   openSheet({text:'',due:+d,repeat:'daily',pre:0});$('#sTitle').textContent='매일 반복 알림 만들기';toast('할 일을 적고, 시간을 고른 뒤 저장하세요')});
 $('#typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeIn').value.trim();if(!v){$('#typeIn').focus();return}$('#typeIn').value='';openSheet(parse(v))});
 
 /* ---------- toast ---------- */
 let tT=null,tUndo=null;
-function toast(msg,undo){$('#toastMsg').textContent=msg;tUndo=undo||null;$('#toastBtn').hidden=!undo;$('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
+function toast(msg,undo,label,ms){$('#toastMsg').textContent=msg;tUndo=undo||null;$('#toastBtn').hidden=!undo;$('#toastBtn').textContent=label||'되돌리기';$('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('show'),ms||5000)}
 $('#toastBtn').addEventListener('click',()=>{if(tUndo)tUndo();tUndo=null;$('#toast').classList.remove('show')});
 
 /* ---------- sound & voice ---------- */
@@ -437,6 +495,12 @@ const setVoiceBtn=()=>{$('#voiceBtn').textContent='알림을 목소리로 읽어
 $('#voiceBtn').addEventListener('click',()=>{pref.voice=!pref.voice;savePref();setVoiceBtn();if(!pref.voice&&tts)try{tts.stop()}catch{}});
 const setBig=()=>{document.documentElement.classList.toggle('big',pref.big);$('#bigBtn').textContent=pref.big?'글자 보통':'글자 크게'};
 $('#bigBtn').addEventListener('click',()=>{pref.big=!pref.big;savePref();setBig()});
+/* 설정 화면 */
+const drawDefPre=()=>$$('#defPre button').forEach(b=>b.classList.toggle('sel',+b.dataset.pre===(pref.pre??10)));
+$('#defPre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pref.pre=+b.dataset.pre;savePref();drawDefPre();toast('미리 알림을 '+(pref.pre?preText(pref.pre):'제시간에만')+'으로 정했어요')}});
+const openSet=()=>{drawDefPre();$('#setPage').hidden=false;$('#setPage').scrollTop=0};
+const closeSet=()=>{$('#setPage').hidden=true};
+$('#setBtn').addEventListener('click',openSet);$('#setBtn2').addEventListener('click',openSet);$('#setBack').addEventListener('click',closeSet);
 
 /* ---------- alarms ---------- */
 let queue=[],cur=null,rep=null,titleT=null;
@@ -444,7 +508,7 @@ function tick(){
   const now=Date.now();
   for(const it of Object.values(items)){
     if(it.done||!it.due)continue;
-    if(it.repeat==='daily'&&now-it.due>20*36e5){it.due=nextDaily(it,it.due);it.fired=false;it.preFired=!it.pre||(it.due-it.pre*60000)<=now;put(it);continue}
+    if(isRep(it)&&now-it.due>20*36e5){it.due=nextDaily(it,it.due);it.fired=false;it.preFired=!it.pre||(it.due-it.pre*60000)<=now;put(it);continue}
     if(!it.preFired&&it.pre&&now>=it.due-it.pre*60000&&now<it.due){it.preFired=true;put(it);enqueue(it,'pre')}
     if(!it.fired&&now>=it.due){it.fired=true;it.preFired=true;put(it);if(now-it.due<12*36e5)enqueue(it,now-it.due>5*60000?'missed':'due')}
   }
@@ -453,7 +517,7 @@ function tick(){
 function enqueue(it,kind){if(!queue.some(q=>q.id===it.id&&q.kind===kind)&&!(cur&&cur.id===it.id&&cur.kind===kind))queue.push({id:it.id,kind});if(!cur)next()}
 function next(){
   clearInterval(rep);cur=queue.shift()||null;
-  if(!cur){$('#alarm').classList.remove('show');clearInterval(titleT);document.title='생각실천';return}
+  if(!cur){$('#alarm').classList.remove('show');clearInterval(titleT);document.title='생기실';return}
   const it=items[cur.id];if(!it||it.done){next();return}
   const mins=Math.max(1,Math.round((it.due-Date.now())/60000));
   $('#aKind').textContent=cur.kind==='pre'?mins+'분 뒤에 할 일이 있어요':cur.kind==='missed'?'놓친 알림이 있어요':'지금 실천할 시간이에요';
@@ -461,7 +525,7 @@ function next(){
   $('#alarm').classList.add('show');$('#aDone').focus();
   // 안드로이드 앱에서는 벨 → 목소리 순서를 앱(AlarmService)이 직접 냅니다. 여기서는 화면만 보여 줍니다.
   if(!window.Android){let n=0;const ring=()=>{chime();if(n===0)setTimeout(()=>say($('#aKind').textContent+'. '+it.text),1300);n++};ring();rep=setInterval(()=>{if(n<5)ring();else clearInterval(rep)},20000);}
-  clearInterval(titleT);let f=0;titleT=setInterval(()=>{document.title=(f=!f)?'🔔 '+it.text:'생각실천'},1000);
+  clearInterval(titleT);let f=0;titleT=setInterval(()=>{document.title=(f=!f)?'🔔 '+it.text:'생기실'},1000);
 }
 const stopNative=id=>{try{window.Android&&Android.stopAlarm(id)}catch{}};
 $('#aDone').addEventListener('click',()=>{stopNative(cur.id);const it=items[cur.id];if(it)doneItem(it);praise();toast('잘하셨어요! 실천 완료');next()});
@@ -474,7 +538,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 let said='',partial='',listening=false,alts=[],segs=0;
 const showLive=()=>{$('#live').innerHTML=said||partial?esc(said)+(partial?' <i>'+esc(partial)+'</i>':''):''};
 function setMic(on){listening=on;$('#mic').classList.toggle('on',on);$('#mic').setAttribute('aria-label',on?'녹음 멈추기':'녹음 시작');$('#micLabel').textContent=on?'듣고 있어요… 천천히 말씀하세요. 다 말씀하시면 버튼을 한 번 더 누르세요':'버튼을 누르고 말씀하세요'}
-function finish(){const text=(said+' '+partial).trim(),a=segs===1?alts:[];said='';partial='';alts=[];segs=0;showLive();if(text)openSheet(Object.assign(parse(text),{heard:text,alts:a.length>1?a:[]}))}
+function finish(){const text=(said+' '+partial).trim(),a=segs===1?alts:[];said='';partial='';alts=[];segs=0;showLive();if(text)autoSave(text,a.length>1?a:[])}
+function autoSave(heard,alts){
+  const d=Object.assign({pre:pref.pre??10},parse(heard));if(d.due&&d.due-Date.now()<=20*60000)d.pre=0;d.orig=d.text;
+  const r=commit(d,d.text),id=r.it.id;
+  toast('✔ 저장했어요\n'+r.it.text+' · '+(r.it.due?(isRep(r.it)?REP[r.it.repeat]+' '+korTime(new Date(r.it.due)):whenText(r.it.due)):'시간 없이 보관'),()=>{const it=items[id];if(it)openSheet({id,text:it.text,due:it.due,pre:it.pre||0,repeat:it.repeat||'none',heard,alts})},'고치기',9000);
+  say(r.it.due?r.msg+'. '+r.it.text:'생각을 보관했어요. '+r.it.text);
+}
 $('#mic').addEventListener('click',()=>{
   if(!dict){$('#micLabel').textContent='이 화면에서는 음성 입력을 쓸 수 없어요. 아래 칸에 글로 적어 주세요.';$('#typeIn').focus();return}
   if(listening){dict.stop().catch(()=>{}).finally(()=>{setMic(false);finish()});return}
@@ -509,7 +579,7 @@ if(window.Android){
     onPartial:f=>L.p.push(f),onFinal:f=>L.f.push(f),onState:f=>L.s.push(f)
   });
   tts={speak:t=>{if(pref.voice)Android.speak(String(t));return Promise.resolve()},stop:()=>Android.stopSpeaking()};
-  $('.note div').textContent='앱을 닫아도, 휴대폰 화면이 꺼져 있어도 정한 시간에 알림이 울립니다.';
+  $('#alarmNote').textContent='앱을 닫아도, 휴대폰 화면이 꺼져 있어도 정한 시간에 알림이 울립니다.';
   const applyPending=()=>{let p=[];try{p=JSON.parse(Android.takePending()||'[]')}catch{}
     for(const a of p){const it=items[a.id];if(!it)continue;
       if(a.action==='done'){if(!it.done)doneItem(it,a.at)}
@@ -518,17 +588,15 @@ if(window.Android){
   window.nativeTick=()=>tick();
   const micFromWidget=()=>{try{if(Android.takeStartMic&&Android.takeStartMic()&&!listening){closeSheet();setTimeout(()=>$('#mic').click(),400)}}catch{}};
   window.nativeResume=()=>{applyPending();render();tick();micFromWidget()};
-  window.nativeBack=()=>{if($('#sheetDim').classList.contains('show')){closeSheet();return true}if(cur){next();return true}return false};
+  window.nativeBack=()=>{if($('#sheetDim').classList.contains('show')){closeSheet();return true}if(!$('#setPage').hidden){closeSet();return true}if(cur){next();return true}return false};
   applyPending();syncAlarms();micFromWidget();
-  try{if(Android.canPinWidget&&Android.canPinWidget()){const w=document.createElement('button');w.type='button';w.id='pinBtn';w.textContent='휴대폰 첫 화면에 크게 놓기 (할 일 + 마이크)';w.addEventListener('click',()=>Android.pinWidget());$('#voiceBtn').after(w);
+  try{if(Android.canPinWidget&&Android.canPinWidget()){const w=document.createElement('button');w.type='button';w.id='pinBtn';w.textContent='휴대폰 첫 화면에 크게 놓기 (할 일 + 마이크)';w.addEventListener('click',()=>Android.pinWidget());$('#pinSlot').append(w);$('#pinSec').hidden=false;
     if(Android.pinMicWidget){const m=document.createElement('button');m.type='button';m.id='pinMic';m.textContent='첫 화면에 마이크 버튼만 놓기 (누르면 바로 녹음)';m.addEventListener('click',()=>Android.pinMicWidget());w.after(m)}}}catch{}
   /* 알림 목소리 고르기: 휴대폰에 있는 한국어 목소리를 들어 보고 고릅니다 */
   if(Android.listVoices){
     const box=document.createElement('details');box.id='voiceBox';
     box.innerHTML='<summary>알림 목소리 고르기</summary><div id="vBright"></div><ul id="vList"></ul><p class="vNote">① 밝기를 고르고 ② 여성 목소리마다 “들어보기”를 눌러 보세요. ③ 마음에 들면 “이 목소리로”를 누르세요. 휴대폰에 들어 있는 한국어 목소리만 나옵니다.</p>';
-    ($('#pinMic')||$('#voiceBtn')).after(box);
-    $('#voicePick').hidden=false;
-    $('#voicePick').addEventListener('click',()=>{box.open=true;draw();box.scrollIntoView({behavior:'smooth',block:'start'})});
+    $('#voiceSlot').append(box);$('#voiceSec').hidden=false;
     let pitch=1.25;try{pitch=Android.voicePitch()||1.25}catch{}
     const P=[[1.0,'보통'],[1.25,'밝게'],[1.4,'더 밝게 (젊게)']];
     const draw=()=>{

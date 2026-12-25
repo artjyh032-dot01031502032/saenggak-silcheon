@@ -64,7 +64,7 @@ object AlarmStore {
         val pi = PendingIntent.getBroadcast(
             c, id.hashCode(),
             intent(c, id).putExtra("id", id).putExtra("text", o.optString("text")).putExtra("title", o.optString("title"))
-                .putExtra("at", o.optLong("at")).putExtra("rep", o.optBoolean("rep")),
+                .putExtra("at", o.optLong("at")).putExtra("repm", repMode(o)).putExtra("off", o.optLong("off")),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
@@ -76,6 +76,13 @@ object AlarmStore {
         } else {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
         }
+    }
+
+    /** 반복 방식: 예전 목록의 rep=true 는 매일(daily) */
+    fun repMode(o: JSONObject): String = when (val r = o.opt("rep")) {
+        is String -> r
+        true -> "daily"
+        else -> ""
     }
 
     private fun cancel(c: Context, am: AlarmManager, id: String) {

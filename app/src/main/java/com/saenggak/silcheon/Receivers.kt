@@ -11,24 +11,25 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val id = i.getStringExtra("id") ?: return
         AlarmStore.remove(c, id)
-        // 매일 반복 알림이면 앱을 열지 않아도 내일 같은 시간에 다시 울리도록 예약
-        if (i.getBooleanExtra("rep", false)) {
-            var next = i.getLongExtra("at", System.currentTimeMillis()) + 86_400_000L
-            while (next < System.currentTimeMillis()) next += 86_400_000L
+        // 반복 알림이면 앱을 열지 않아도 다음 알릴 날(공휴일·주말 규칙 지켜서) 같은 시간에 다시 예약
+        val mode = i.getStringExtra("repm") ?: ""
+        if (mode.isNotEmpty()) {
+            val off = i.getLongExtra("off", 0L)
+            val next = Holidays.next(mode, i.getLongExtra("at", System.currentTimeMillis()), off)
             AlarmStore.add(
-                c, JSONObject().put("id", id).put("at", next).put("rep", true)
-                    .put("text", i.getStringExtra("text") ?: "").put("title", i.getStringExtra("title") ?: "생각실천")
+                c, JSONObject().put("id", id).put("at", next).put("rep", mode).put("off", off)
+                    .put("text", i.getStringExtra("text") ?: "").put("title", i.getStringExtra("title") ?: "생기실")
             )
         }
         // 소리(벨 → 목소리, 반복)와 알림은 AlarmService 가 맡습니다.
         try {
-            AlarmService.start(c, id, i.getStringExtra("title") ?: "생각실천", i.getStringExtra("text") ?: "")
+            AlarmService.start(c, id, i.getStringExtra("title") ?: "생기실", i.getStringExtra("text") ?: "")
         } catch (e: Exception) {
             // 서비스를 시작할 수 없는 드문 경우: 소리 없는 알림이라도 띄웁니다.
             try {
                 androidx.core.app.NotificationManagerCompat.from(c).notify(
                     Notif.nid(id.substringBefore(':')),
-                    Notif.build(c, id, i.getStringExtra("title") ?: "생각실천", i.getStringExtra("text") ?: "")
+                    Notif.build(c, id, i.getStringExtra("title") ?: "생기실", i.getStringExtra("text") ?: "")
                 )
             } catch (_: SecurityException) {}
         }

@@ -19,7 +19,7 @@ class SilcheonWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, mgr: AppWidgetManager, ids: IntArray) = Widget.refresh(c)
 }
 
-/** 마이크 + "생각실천" 글자만 있는 작은 위젯. 누르면 앱이 열리며 바로 녹음됩니다. */
+/** 마이크 + "내생각" 글자만 있는 작은 위젯. 누르면 앱이 열리며 바로 녹음됩니다. */
 class MicWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, mgr: AppWidgetManager, ids: IntArray) {
         for (id in ids) draw(c, mgr, id)
@@ -97,7 +97,7 @@ object Widget {
         if (pick == null) {
             v.setTextViewText(R.id.w_label, "다음 할 일")
             v.setTextViewText(R.id.w_text, "예정된 일이 없어요")
-            v.setTextViewText(R.id.w_when, "생각나면 아래 버튼을 누르세요")
+            v.setTextViewText(R.id.w_when, "생각나면 마이크를 누르세요")
         } else {
             val due = pick.optLong("due")
             v.setTextViewText(R.id.w_label, if (due < now) "아직 못 하신 일" else "다음 할 일")

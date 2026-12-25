@@ -110,7 +110,7 @@ class AlarmService : Service() {
             return START_NOT_STICKY
         }
         alarmId = intent?.getStringExtra("id") ?: run { stopSelf(); return START_NOT_STICKY }
-        title = intent.getStringExtra("title") ?: "생각실천"
+        title = intent.getStringExtra("title") ?: "생기실"
         text = intent.getStringExtra("text") ?: ""
         rounds = if (alarmId.endsWith(":due")) DUE_ROUNDS else 1
 
@@ -143,7 +143,7 @@ class AlarmService : Service() {
     }
 
     private fun speak() {
-        val words = if (round == 1) "생각실천 알림입니다. $title. $text."
+        val words = if (round == 1) "생기실 알림입니다. $title. $text."
                     else "다시 알려 드려요. $text. 하실 시간이에요."
         if (!ttsReady) {
             // 음성 엔진이 아직 준비되지 않았으면 조금 기다렸다가 한 번 더 시도

@@ -24,7 +24,7 @@ import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 
 /**
- * 생각실천 화면(assets/www/index.html)을 WebView로 보여 주고,
+ * 생기실 화면(assets/www/index.html)을 WebView로 보여 주고,
  * 음성 인식 · 음성 읽기 · 알람 예약을 안드로이드 기능으로 연결합니다.
  */
 class MainActivity : Activity() {
