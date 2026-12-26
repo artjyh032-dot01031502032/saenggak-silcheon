@@ -5,7 +5,7 @@ import java.util.Calendar
 /**
  * 반복 알림의 요일·공휴일 규칙.
  * - daily: 매일
- * - noholiday: 공휴일(설·추석·국경일·대체공휴일·선거일)만 빼고 매일
+ * - noholiday: 일요일과 공휴일(설·추석·국경일·대체공휴일·선거일)을 빼고 매일 (토요일은 알림)
  * - weekdays: 평일만 (토·일·공휴일 빼고)
  * 공휴일 목록은 2026~2030년 기준입니다. (앱 화면 index.html 의 HOL 목록과 같아야 합니다.)
  */
@@ -38,8 +38,8 @@ object Holidays {
     fun ok(mode: String, ms: Long): Boolean {
         val c = Calendar.getInstance().apply { timeInMillis = ms }
         return when (mode) {
-            "noholiday" -> key(c) !in HOL
-            "weekdays" -> c.get(Calendar.DAY_OF_WEEK) in Calendar.MONDAY..Calendar.FRIDAY && key(c) !in HOL
+            // 예전 "공휴일 빼고"도 평일만으로 봅니다 (토·일·공휴일 쉼)
+            "weekdays", "noholiday" -> c.get(Calendar.DAY_OF_WEEK) in Calendar.MONDAY..Calendar.FRIDAY && key(c) !in HOL
             else -> true
         }
     }

@@ -177,14 +177,14 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
       <div class="chips" id="defPre"><button type="button" data-pre="0">제시간에만</button><button type="button" data-pre="10">10분 전</button><button type="button" data-pre="30">30분 전</button><button type="button" data-pre="60">1시간 전</button></div>
     </section>
     <section class="setSec"><h3>반복 알림</h3>
-      <p>🔁 <b>매일</b>: 하루도 빠짐없이<br><b>공휴일 빼고 매일</b>: 설·추석·국경일·대체공휴일·선거일은 쉽니다<br><b>평일만</b>: 토요일·일요일·공휴일은 쉽니다</p>
-      <p class="small">말로 해도 됩니다: “공휴일 빼고 매일 아침 7시 운동”, “평일 8시 혈압약”. 공휴일은 2026~2030년 달력 기준입니다.</p>
+      <p>🔁 <b>매일</b>: 하루도 빠짐없이<br><b>평일만</b>: 토요일·일요일·공휴일(설·추석·성탄절 등)은 쉽니다</p>
+      <p class="small">말로 해도 됩니다: “평일 8시 혈압약”, “공휴일 빼고 아침 7시 운동”. 공휴일은 2026~2030년 달력 기준입니다.</p>
       <button type="button" id="repBtn">🔁 반복 알림 만들기</button>
     </section>
     <section class="setSec" id="voiceSec" hidden><h3>알림 목소리</h3><div id="voiceSlot"></div></section>
     <section class="setSec" id="pinSec" hidden><h3>휴대폰 첫 화면에 놓기</h3><div id="pinSlot"></div></section>
     <div id="syncNote"></div>
-    <div class="ver">생기실 버전 1.5.0</div>
+    <div class="ver">생기실 버전 1.5.2</div>
   </div>
 </div>
 
@@ -205,7 +205,7 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
     <div id="repWrap">
       <label>반복할까요?</label>
       <div class="chips" id="repChips">
-        <button type="button" data-rep="none">한 번만</button><button type="button" data-rep="daily">🔁 매일</button><button type="button" data-rep="noholiday">공휴일 빼고 매일</button><button type="button" data-rep="weekdays">평일만</button>
+        <button type="button" data-rep="none">한 번만</button><button type="button" data-rep="daily">🔁 매일</button><button type="button" data-rep="weekdays">평일만 (토·일·공휴일 쉼)</button>
       </div>
     </div>
     <div id="preWrap">
@@ -252,9 +252,9 @@ const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
 const WD='일월화수목금토';
 /* 대한민국 공휴일 (대체공휴일·선거일 포함, 2026~2030). Holidays.kt 와 같아야 합니다. */
 const HOL=new Set('2026-01-01 2026-02-16 2026-02-17 2026-02-18 2026-03-01 2026-03-02 2026-05-05 2026-05-24 2026-05-25 2026-06-03 2026-06-06 2026-08-15 2026-08-17 2026-09-24 2026-09-25 2026-09-26 2026-10-03 2026-10-05 2026-10-09 2026-12-25 2027-01-01 2027-02-06 2027-02-07 2027-02-08 2027-02-09 2027-03-01 2027-05-05 2027-05-13 2027-06-06 2027-08-15 2027-08-16 2027-09-14 2027-09-15 2027-09-16 2027-10-03 2027-10-04 2027-10-09 2027-10-11 2027-12-25 2027-12-27 2028-01-01 2028-01-26 2028-01-27 2028-01-28 2028-03-01 2028-04-12 2028-05-02 2028-05-05 2028-06-06 2028-08-15 2028-10-02 2028-10-03 2028-10-04 2028-10-05 2028-10-09 2028-12-25 2029-01-01 2029-02-12 2029-02-13 2029-02-14 2029-03-01 2029-05-05 2029-05-07 2029-05-20 2029-05-21 2029-06-06 2029-08-15 2029-09-21 2029-09-22 2029-09-23 2029-09-24 2029-10-03 2029-10-09 2029-12-25 2030-01-01 2030-02-02 2030-02-03 2030-02-04 2030-02-05 2030-03-01 2030-05-05 2030-05-06 2030-05-09 2030-06-06 2030-08-15 2030-09-11 2030-09-12 2030-09-13 2030-10-03 2030-10-09 2030-12-25'.split(' '));
-const REP={daily:'매일',noholiday:'공휴일 빼고 매일',weekdays:'평일마다'};
+const REP={daily:'매일',weekdays:'평일마다 (토·일·공휴일 쉼)',noholiday:'평일마다 (토·일·공휴일 쉼)'};
 const isRep=it=>!!REP[it&&it.repeat];
-const okDay=(mode,ms)=>{const d=new Date(ms);if(mode==='noholiday')return !HOL.has(ymd(d));if(mode==='weekdays')return d.getDay()>=1&&d.getDay()<=5&&!HOL.has(ymd(d));return true};
+const okDay=(mode,ms)=>{const d=new Date(ms);if(mode==='weekdays'||mode==='noholiday')return d.getDay()>=1&&d.getDay()<=5&&!HOL.has(ymd(d));return true};
 function korTime(d){let h=d.getHours(),m=d.getMinutes();const ap=h<12?'오전':'오후';h=h%12||12;return ap+' '+h+'시'+(m?' '+m+'분':'')}
 function dayLabel(d){const diff=Math.round((sod(d)-sod(new Date()))/864e5);return diff===0?'오늘':diff===1?'내일':diff===2?'모레':diff===-1?'어제':(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+WD[d.getDay()]+')'}
 const whenText=ms=>{const d=new Date(ms);return dayLabel(d)+' '+korTime(d)};
@@ -315,9 +315,9 @@ function parseOnce(raw){
   let t=' '+raw.replace(/(오늘|내일|모레|글피)(?=\d)/g,'$1 ')+' ', x, now=new Date();
   const cut=re=>{const m=t.match(re);if(m)t=t.replace(m[0],' ');return m};
   const wkd=!!cut(/(평일|주중|주말\s*(이랑|과|하고|및|,)?\s*(공휴일|휴일|빨간\s*날)?\s*(은|는|에는)?\s*(빼고|제외하고|제외|말고|알리지\s*(말고|않게|않고|마))|월요일\s*부터\s*금요일\s*(까지)?)\s*(마다|에만|만|에는|에)?/);
-  const noh=!!cut(/(공휴일|휴일|빨간\s*날|쉬는\s*날|노는\s*날)\s*(은|는|에는|엔)?\s*(빼고|제외하고|제외|말고|알리지\s*(말고|않게|않고|마))\s*(는)?/);
+  const noh=!!cut(/((일요일|주일)\s*(이랑|과|하고|및|,)?\s*)?(공휴일|휴일|빨간\s*날|쉬는\s*날|노는\s*날|일요일)\s*(은|는|에는|엔)?\s*(빼고|제외하고|제외|말고|알리지\s*(말고|않게|않고|마))\s*(는)?/);
   const dly=!!cut(/(매일\s*매일|날마다|매일|하루도\s*빠짐없이)\s*(마다)?/);
-  const daily=wkd?'weekdays':noh?'noholiday':dly?'daily':'';
+  const daily=wkd||noh?'weekdays':dly?'daily':'';
   const clean=()=>t.replace(/\s+/g,' ').trim().replace(/^(에|에는|은|는|까지)\s+/,'').replace(/[.。!]+$/,'').trim()||raw.trim();
   if(x=cut(new RegExp(NUM+'\\s*시간\\s*(반)?\\s*(뒤|후|있다가)에?'))) return {text:clean(),due:+now+(num(x[1])*60+(x[2]?30:0))*60000,rel:1};
   if(x=cut(new RegExp(NUM+'\\s*분\\s*(뒤|후|있다가)에?'))) return {text:clean(),due:+now+num(x[1])*60000,rel:1};
@@ -474,7 +474,7 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.done){const it=items[b.dataset.done];if(!it)return;const undo=doneItem(it);toast(isRep(it)?'잘하셨어요! '+whenText(it.due)+'에 또 알려 드릴게요':'잘하셨어요! 실천 완료',undo);praise()}
   else if(b.dataset.undo){const it=items[b.dataset.undo];if(it)put(Object.assign(it,{done:false,doneAt:null}))}
-  else if(b.dataset.edit){const it=items[b.dataset.edit];if(it)openSheet({id:it.id,text:it.text,due:it.due,pre:it.pre||0,repeat:it.repeat||'none'})}
+  else if(b.dataset.edit){const it=items[b.dataset.edit];if(it)openSheet({id:it.id,text:it.text,due:it.due,pre:it.pre||0,repeat:it.repeat==='noholiday'?'weekdays':it.repeat||'none'})}
   else if(b.dataset.alt!=null&&draft){const p=parse(draft.alts[+b.dataset.alt]);Object.assign(draft,{text:p.text,heard:draft.alts[+b.dataset.alt]});if(p.due)draft.due=p.due;$('#sText').value=p.text;$('#heard').textContent='들은 말: “'+draft.heard+'”';syncSheet()}
 });
 $('#repBtn').addEventListener('click',()=>{closeSet();const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),9,0);if(+d<=+n)d.setDate(d.getDate()+1);
@@ -508,6 +508,7 @@ function tick(){
   const now=Date.now();
   for(const it of Object.values(items)){
     if(it.done||!it.due)continue;
+    if(isRep(it)&&!okDay(it.repeat,it.due)){it.due=fitDay(it.repeat,it.due);it.fired=false;it.preFired=!it.pre||(it.due-it.pre*60000)<=now;put(it);continue}
     if(isRep(it)&&now-it.due>20*36e5){it.due=nextDaily(it,it.due);it.fired=false;it.preFired=!it.pre||(it.due-it.pre*60000)<=now;put(it);continue}
     if(!it.preFired&&it.pre&&now>=it.due-it.pre*60000&&now<it.due){it.preFired=true;put(it);enqueue(it,'pre')}
     if(!it.fired&&now>=it.due){it.fired=true;it.preFired=true;put(it);if(now-it.due<12*36e5)enqueue(it,now-it.due>5*60000?'missed':'due')}
