@@ -96,6 +96,9 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
 .vRow span{flex:1 1 8em;font-weight:700}
 .vRow button{background:var(--card);color:var(--ink);font-weight:700}
 .vRow.sel{outline:3px solid var(--g)}
+.tList{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+#styleBox .small{color:var(--mute);font-size:.92rem;margin:.4rem 0 0}
+#styleBox label,#voiceBox summary{display:block;font-weight:700;margin:14px 0 6px}
 .vNote{color:var(--mute);font-size:.9rem;margin:.6rem 0 0}
 #pinBtn{background:var(--g);color:#fff;font-weight:700;font-size:1.05rem;margin-top:10px;display:block;width:100%;min-height:56px}
 /* sheet */
@@ -181,10 +184,10 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
       <p class="small">말로 해도 됩니다: “평일 8시 혈압약”, “공휴일 빼고 아침 7시 운동”. 공휴일은 2026~2030년 달력 기준입니다.</p>
       <button type="button" id="repBtn">🔁 반복 알림 만들기</button>
     </section>
-    <section class="setSec" id="voiceSec" hidden><h3>알림 목소리</h3><div id="voiceSlot"></div></section>
+    <section class="setSec" id="voiceSec" hidden><h3>알림 소리와 목소리</h3><div id="styleSlot"></div><div id="voiceSlot"></div></section>
     <section class="setSec" id="pinSec" hidden><h3>휴대폰 첫 화면에 놓기</h3><div id="pinSlot"></div></section>
     <div id="syncNote"></div>
-    <div class="ver">생기실 버전 1.5.2</div>
+    <div class="ver">생기실 버전 1.6.0</div>
   </div>
 </div>
 
@@ -612,6 +615,24 @@ if(window.Android){
       else if(b.dataset.vprev)Android.previewVoice(b.dataset.vprev,pitch);
       else if(b.dataset.vset){Android.setVoice(b.dataset.vset,pitch);setTimeout(draw,300);toast('알림 목소리를 바꿨어요')}
     });
+  }
+  /* 알림 방식과 멜로디 고르기 */
+  if(Android.alarmStyle){
+    let st={style:'voice',tune:'phone'};try{st=Object.assign(st,JSON.parse(Android.alarmStyle()))}catch{}
+    const STY=[['voice','지금처럼','벨이 잠깐 울린 뒤 할 일을 읽어 줘요 (3번)'],['melody','멜로디 계속','확인할 때까지 멜로디가 울리고 “생기실 알림입니다. 지금 바로 확인하세요.”라고 말해요']];
+    const TUNE=[['phone','휴대폰 기본 알람음'],['orgel','오르골'],['chime','맑은 종소리'],['bright','경쾌한 멜로디']];
+    const sb=document.createElement('div');sb.id='styleBox';$('#styleSlot').append(sb);
+    const drawSt=()=>{
+      sb.innerHTML='<label>알림 방식</label><div class="chips">'+STY.map(([k,l])=>`<button type="button" data-sty="${k}" class="${st.style===k?'sel':''}">${l}</button>`).join('')+'</div>'
+        +'<p class="small">'+STY.find(x=>x[0]===st.style)[2]+'</p>'
+        +'<label>멜로디</label><ul class="tList">'+TUNE.map(([k,l])=>`<li class="vRow${st.tune===k?' sel':''}"><span>${l}${st.tune===k?' · 사용 중':''}</span><button type="button" data-tprev="${k}">들어보기</button><button type="button" data-tset="${k}">이걸로</button></li>`).join('')+'</ul>';
+    };
+    drawSt();
+    sb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.sty){st.style=b.dataset.sty;Android.setAlarmStyle(st.style,st.tune);drawSt();toast(st.style==='melody'?'확인할 때까지 멜로디로 알려 드려요':'지금처럼 벨과 목소리로 알려 드려요')}
+      else if(b.dataset.tprev)Android.previewTune(b.dataset.tprev);
+      else if(b.dataset.tset){st.tune=b.dataset.tset;Android.setAlarmStyle(st.style,st.tune);Android.stopPreview&&Android.stopPreview();drawSt();toast('알림 멜로디를 바꿨어요')}});
+    $('#voiceSec').hidden=false;
   }
 }
 

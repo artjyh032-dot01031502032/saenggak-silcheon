@@ -26,6 +26,10 @@ import android.speech.tts.UtteranceProgressListener
  *   벨소리 약 2.5초 → 벨 멈춤 → 목소리 안내 → 4초 쉼  (제시간 알림은 3번, 미리 알림은 1번)
  * 목소리가 나오는 동안에는 벨이 울리지 않습니다.
  * "실천했어요 / 10분 뒤 다시 / 소리 끄기 / 알겠어요" 중 아무거나 누르면 바로 멈춥니다.
+ *
+ * 설정에서 "멜로디 계속"을 고르면 (제시간 알림):
+ *   고른 멜로디가 확인할 때까지 계속 울리고, 15초마다 멜로디를 줄이고
+ *   "생기실 알림입니다. 지금 바로 확인하세요." 라고 말합니다. (최대 10분)
  */
 class AlarmService : Service() {
 
@@ -36,6 +40,9 @@ class AlarmService : Service() {
         private const val DUE_ROUNDS = 3
         private const val PRAISE_NID = 7_777
         private const val PRAISE_ID = "praise"
+        private const val MENT_ID = "ment"
+        private const val MENT_EVERY_MS = 15_000L
+        private const val MELODY_MAX_MS = 10 * 60_000L
 
         fun start(c: Context, alarmId: String, title: String, text: String) {
             val i = Intent(c, AlarmService::class.java)
@@ -66,6 +73,7 @@ class AlarmService : Service() {
     private var text = ""
     private var round = 0
     private var rounds = 1
+    private var melodyMode = false
 
     private val alarmAttrs: AudioAttributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM)
@@ -125,13 +133,15 @@ class AlarmService : Service() {
         // 앞의 알림이 울리고 있었다면 멈추고 새 알림으로 처음부터 시작
         main.removeCallbacksAndMessages(null)
         stopBell(); tts?.stop()
+        melodyMode = alarmId.endsWith(":due") && Voices.style(this) == "melody"
         if (wake == null) {
             wake = (getSystemService(POWER_SERVICE) as PowerManager)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "silcheon:alarm").apply { acquire(3 * 60_000L) }
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "silcheon:alarm")
+                .apply { acquire(if (melodyMode) MELODY_MAX_MS + 60_000L else 3 * 60_000L) }
         }
         requestFocus()
         round = 0
-        nextRound()
+        if (melodyMode) startMelody() else nextRound()
         return START_NOT_STICKY
     }
 
@@ -140,6 +150,22 @@ class AlarmService : Service() {
         round++
         playBell()
         main.postDelayed({ stopBell(); speak() }, BELL_MS)
+    }
+
+    /** 확인할 때까지 멜로디를 계속 울리고, 사이사이 안내 멘트를 합니다. */
+    private fun startMelody() {
+        playBell()
+        main.postDelayed({ ment() }, 3_000L)
+        main.postDelayed({ quiet(keepNotification = true) }, MELODY_MAX_MS)
+    }
+
+    private fun ment() {
+        if (!ttsReady) { main.postDelayed({ ment() }, 2_000L); return }
+        try { player?.setVolume(0.15f, 0.15f) } catch (_: Exception) {}
+        vibrate()
+        val words = "생기실 알림입니다. 지금 바로 확인하세요." + if (text.isNotBlank()) " $text." else ""
+        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
+        tts?.speak(words, TextToSpeech.QUEUE_FLUSH, params, MENT_ID)
     }
 
     private fun speak() {
@@ -160,7 +186,7 @@ class AlarmService : Service() {
         stopBell()
         tts?.stop()
         (getSystemService(VIBRATOR_SERVICE) as? Vibrator)?.cancel()
-        round = 0; rounds = 0
+        round = 0; rounds = 0; melodyMode = false
         requestFocus()
         if (wake == null) {
             wake = (getSystemService(POWER_SERVICE) as PowerManager)
@@ -178,6 +204,12 @@ class AlarmService : Service() {
 
     private fun afterVoice(id: String?) {
         if (id == PRAISE_ID) { quiet(false); return }
+        if (id == MENT_ID) {
+            if (!melodyMode) return
+            try { player?.setVolume(1f, 1f) } catch (_: Exception) {}
+            main.postDelayed({ ment() }, MENT_EVERY_MS)
+            return
+        }
         if (id != "r$round") return
         main.postDelayed({ nextRound() }, PAUSE_MS)
     }
@@ -185,7 +217,7 @@ class AlarmService : Service() {
     private fun playBell() {
         vibrate()
         try {
-            val uri = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM)
+            val uri = Voices.tuneUri(this)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             player = MediaPlayer().apply {
                 setAudioAttributes(alarmAttrs)
@@ -223,6 +255,7 @@ class AlarmService : Service() {
 
     /** 소리를 모두 멈춥니다. keepNotification=true 이면 알림은 남겨 두어 나중에 누를 수 있게 합니다. */
     fun quiet(keepNotification: Boolean) {
+        melodyMode = false
         main.removeCallbacksAndMessages(null)
         stopBell()
         tts?.stop()

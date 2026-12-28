@@ -23,6 +23,25 @@ object Voices {
     fun voiceName(c: Context): String? = prefs(c).getString("voice", null)
     fun setVoiceName(c: Context, name: String) = prefs(c).edit().putString("voice", name).apply()
 
+    /** 알림 방식: "voice" = 벨 → 할 일 읽기 (3번), "melody" = 확인할 때까지 멜로디 + 안내 멘트 */
+    fun style(c: Context): String = prefs(c).getString("style", "voice") ?: "voice"
+    /** 멜로디: phone(휴대폰 기본 알람음), orgel, chime, bright */
+    fun tune(c: Context): String = prefs(c).getString("tune", "phone") ?: "phone"
+    fun setStyle(c: Context, style: String, tune: String) =
+        prefs(c).edit().putString("style", style).putString("tune", tune).apply()
+
+    fun tuneUri(c: Context, name: String = tune(c)): android.net.Uri? {
+        val raw = when (name) {
+            "orgel" -> R.raw.tune_orgel
+            "chime" -> R.raw.tune_chime
+            "bright" -> R.raw.tune_bright
+            else -> 0
+        }
+        if (raw != 0) return android.net.Uri.parse("android.resource://${c.packageName}/$raw")
+        return android.media.RingtoneManager.getActualDefaultRingtoneUri(c, android.media.RingtoneManager.TYPE_ALARM)
+            ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+    }
+
     /** 구글 음성 엔진이 깔려 있으면 그 엔진으로 TextToSpeech 를 만듭니다. */
     fun create(c: Context, onReady: (TextToSpeech?) -> Unit): TextToSpeech {
         val hasGoogle = c.packageManager

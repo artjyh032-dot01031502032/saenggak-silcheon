@@ -103,6 +103,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         resumed = false
+        stopPreviewTune()
         super.onPause()
     }
 
@@ -344,6 +345,20 @@ class MainActivity : Activity() {
             t.speak("안녕하세요! 약 드실 시간이에요. 오늘도 정말 잘하셨어요!", TextToSpeech.QUEUE_FLUSH, null, "preview")
         }
 
+        @JavascriptInterface
+        fun alarmStyle(): String = org.json.JSONObject()
+            .put("style", Voices.style(this@MainActivity)).put("tune", Voices.tune(this@MainActivity)).toString()
+
+        @JavascriptInterface
+        fun setAlarmStyle(style: String, tune: String) = Voices.setStyle(this@MainActivity, style, tune)
+
+        /** 멜로디를 5초 들려 줍니다 (알람 음량). */
+        @JavascriptInterface
+        fun previewTune(tune: String) = runOnUiThread { playPreview(tune) }
+
+        @JavascriptInterface
+        fun stopPreview() = runOnUiThread { stopPreviewTune() }
+
         /** 고른 목소리와 밝기를 저장합니다. 알림 목소리에도 똑같이 쓰입니다. */
         @JavascriptInterface
         fun setVoice(name: String, pitch: Float) = runOnUiThread {
@@ -367,4 +382,32 @@ class MainActivity : Activity() {
             androidx.core.app.NotificationManagerCompat.from(this@MainActivity).cancel(Notif.nid(itemId))
         }
     }
+
+    private var preview: android.media.MediaPlayer? = null
+    private val previewStop = Runnable { stopPreviewTune() }
+
+    private fun playPreview(tune: String) {
+        stopPreviewTune()
+        val uri = Voices.tuneUri(this, tune) ?: return
+        try {
+            preview = android.media.MediaPlayer().apply {
+                setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                )
+                setDataSource(this@MainActivity, uri)
+                isLooping = true
+                prepare(); start()
+            }
+            window.decorView.postDelayed(previewStop, 5_000L)
+        } catch (_: Exception) { stopPreviewTune() }
+    }
+
+    private fun stopPreviewTune() {
+        window.decorView.removeCallbacks(previewStop)
+        try { preview?.stop() } catch (_: Exception) {}
+        preview?.release(); preview = null
+    }
+
 }
