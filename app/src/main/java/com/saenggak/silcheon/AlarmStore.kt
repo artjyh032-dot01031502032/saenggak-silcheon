@@ -63,7 +63,7 @@ object AlarmStore {
         val at = maxOf(o.optLong("at"), System.currentTimeMillis() + 2000)
         val pi = PendingIntent.getBroadcast(
             c, id.hashCode(),
-            intent(c, id).putExtra("id", id).putExtra("text", o.optString("text")).putExtra("title", o.optString("title"))
+            intent(c, id).putExtra("id", id).putExtra("text", o.optString("text")).putExtra("title", o.optString("title")).putExtra("short", o.optString("short"))
                 .putExtra("at", o.optLong("at")).putExtra("repm", repMode(o)).putExtra("off", o.optLong("off")),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

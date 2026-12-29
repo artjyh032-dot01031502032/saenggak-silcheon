@@ -160,6 +160,8 @@ class MainActivity : Activity() {
     private var sessionStart = 0L
     private var lastSpeech = 0L
     private var heardAny = false
+    private var lastPartial = ""
+    private var readyBuzzed = false       // 이번 구간에서 화면에 보여 준 마지막 글자 (버리지 않으려고 기억)
     private val SILENCE_END_MS = 5_000L    // 말이 끊기고 5초가 지나면 끝
     private val MAX_SESSION_MS = 120_000L  // 한 번에 최대 2분
 
@@ -167,7 +169,7 @@ class MainActivity : Activity() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             js("__sp.fail('unavailable')"); return
         }
-        session = true; userStopped = false; heardAny = false
+        session = true; userStopped = false; heardAny = false; readyBuzzed = false
         sessionStart = System.currentTimeMillis(); lastSpeech = sessionStart
         listen()
     }
@@ -177,7 +179,24 @@ class MainActivity : Activity() {
         session = false
         main.removeCallbacksAndMessages(null)
         recognizer?.cancel()
+        flushPartial()
         js("__sp.ok&&__sp.ok();__sp.state('idle','${if (heardAny) reason else "nomatch"}')")
+    }
+
+    private fun buzz() {
+        try {
+            (getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator)
+                ?.vibrate(android.os.VibrationEffect.createOneShot(120, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+        } catch (_: Exception) {}
+    }
+
+    /** 확정되지 않은 채 남은 말을 확정된 말로 넘깁니다. (말이 빠지지 않게) */
+    private fun flushPartial() {
+        val t = lastPartial.trim()
+        lastPartial = ""
+        if (t.isEmpty()) return
+        heardAny = true
+        js("__sp.final(${JSONObject.quote(t)},[])")
     }
 
     /** 한 구간이 끝났을 때: 계속 들을지, 끝낼지 결정합니다. */
@@ -188,7 +207,7 @@ class MainActivity : Activity() {
             userStopped -> endSession("stopped")
             now - sessionStart > MAX_SESSION_MS -> endSession("stopped")
             now - lastSpeech > SILENCE_END_MS -> endSession("stopped")
-            else -> main.postDelayed({ if (session && !userStopped) listen() }, 150)
+            else -> main.postDelayed({ if (session && !userStopped) listen() }, 30)
         }
     }
 
@@ -210,12 +229,19 @@ class MainActivity : Activity() {
         } catch (e: Exception) { null }
     }
 
-    private fun listen() {
-        recognizer?.destroy()
+    private fun listen(fresh: Boolean = false) {
+        lastPartial = ""
+        val old = recognizer
+        if (old != null && !fresh) {
+            try { old.startListening(recognizeIntent()); return } catch (_: Exception) {}
+        }
+        old?.destroy()
         val r = googleRecognizer() ?: SpeechRecognizer.createSpeechRecognizer(this)
         recognizer = r
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
+                // 처음 들을 준비가 되면 짧게 떨어서 "지금 말씀하세요"를 알려 줍니다.
+                if (!readyBuzzed) { readyBuzzed = true; buzz() }
                 js("__sp.ok&&__sp.ok();__sp.state('listening')")
             }
             override fun onBeginningOfSpeech() { lastSpeech = System.currentTimeMillis() }
@@ -223,11 +249,25 @@ class MainActivity : Activity() {
                 val t = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 if (t.isNullOrBlank()) return
                 lastSpeech = System.currentTimeMillis()
+                lastPartial = t
                 js("__sp.partial(${JSONObject.quote(t)})")
             }
             override fun onResults(results: Bundle?) {
-                val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                handleResults(results)
+                segmentDone()
+            }
+            // 안드로이드 13 이상: 끊지 않고 계속 들으면서 구간마다 글자를 받습니다 (다시 시작하는 틈이 없음)
+            override fun onSegmentResults(segmentResults: Bundle) { handleResults(segmentResults) }
+            override fun onEndOfSegmentedSession() { flushPartial(); segmentDone() }
+            private fun handleResults(results: Bundle?) {
+                var list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
                     .map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                // 확정된 말이 화면에 보였던 말보다 눈에 띄게 짧으면(중간 말이 빠졌으면) 보였던 말을 먼저 씁니다.
+                val lp = lastPartial.trim()
+                lastPartial = ""
+                if (lp.isNotEmpty() && (list.isEmpty() || lp.replace(" ", "").length >= list[0].replace(" ", "").length + 2)) {
+                    list = (listOf(lp) + list).distinct()
+                }
                 val t = list.firstOrNull()
                 if (t != null) {
                     heardAny = true
@@ -235,15 +275,17 @@ class MainActivity : Activity() {
                     val alts = org.json.JSONArray(list.take(3)).toString()
                     js("__sp.final(${JSONObject.quote(t)},$alts)")
                 } else js("__sp.partial('')")
-                segmentDone()
             }
             override fun onError(error: Int) {
                 when (error) {
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
-                        js("__sp.partial('')"); segmentDone()
+                        // 인식기가 포기해도 화면에 보였던 말은 버리지 않습니다.
+                        if (lastPartial.isNotBlank()) flushPartial() else js("__sp.partial('')")
+                        segmentDone()
                     }
                     SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_CLIENT -> {
-                        if (session && !userStopped) main.postDelayed({ if (session && !userStopped) listen() }, 400)
+                        flushPartial()
+                        if (session && !userStopped) main.postDelayed({ if (session && !userStopped) listen(fresh = true) }, 300)
                         else endSession("stopped")
                     }
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
@@ -260,7 +302,10 @@ class MainActivity : Activity() {
             override fun onEndOfSpeech() {}
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        r.startListening(recognizeIntent())
+    }
+
+    private fun recognizeIntent() = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR")
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "ko-KR")
@@ -268,11 +313,17 @@ class MainActivity : Activity() {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3000L)
+            // 잠깐 쉬어도 끊지 않도록 조용한 시간을 넉넉히 (지원하는 휴대폰에서만 적용)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2000L)
+            // 구글 음성 입력의 받아쓰기 모드 (길게 말해도 덜 끊김)
+            putExtra("android.speech.extra.DICTATION_MODE", true)
+            if (Build.VERSION.SDK_INT >= 33) {
+                // 조용한 시간이 4초 넘을 때까지 한 번에 계속 듣기
+                putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS)
+            }
         }
-        r.startListening(i)
-    }
 
     // ---------------- 화면(JS)에서 부르는 기능 ----------------
     inner class Bridge {
@@ -288,8 +339,8 @@ class MainActivity : Activity() {
         fun stopListening() = runOnUiThread {
             userStopped = true
             recognizer?.stopListening()
-            // 마지막 말을 받아 오지 못해도 1.5초 뒤에는 반드시 끝냅니다.
-            main.postDelayed({ endSession("stopped") }, 1500)
+            // 마지막 말을 글자로 바꿀 시간을 넉넉히 주고, 3초 뒤에는 반드시 끝냅니다.
+            main.postDelayed({ endSession("stopped") }, 3000)
         }
 
         @JavascriptInterface
@@ -347,7 +398,11 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun alarmStyle(): String = org.json.JSONObject()
-            .put("style", Voices.style(this@MainActivity)).put("tune", Voices.tune(this@MainActivity)).toString()
+            .put("style", Voices.style(this@MainActivity)).put("tune", Voices.tune(this@MainActivity))
+            .put("read", Voices.readMode(this@MainActivity)).toString()
+
+        @JavascriptInterface
+        fun setReadMode(m: String) = Voices.setReadMode(this@MainActivity, m)
 
         @JavascriptInterface
         fun setAlarmStyle(style: String, tune: String) = Voices.setStyle(this@MainActivity, style, tune)

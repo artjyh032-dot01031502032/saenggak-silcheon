@@ -19,11 +19,12 @@ class AlarmReceiver : BroadcastReceiver() {
             AlarmStore.add(
                 c, JSONObject().put("id", id).put("at", next).put("rep", mode).put("off", off)
                     .put("text", i.getStringExtra("text") ?: "").put("title", i.getStringExtra("title") ?: "생기실")
+                    .put("short", i.getStringExtra("short") ?: "")
             )
         }
         // 소리(벨 → 목소리, 반복)와 알림은 AlarmService 가 맡습니다.
         try {
-            AlarmService.start(c, id, i.getStringExtra("title") ?: "생기실", i.getStringExtra("text") ?: "")
+            AlarmService.start(c, id, i.getStringExtra("title") ?: "생기실", i.getStringExtra("text") ?: "", i.getStringExtra("short") ?: "")
         } catch (e: Exception) {
             // 서비스를 시작할 수 없는 드문 경우: 소리 없는 알림이라도 띄웁니다.
             try {
@@ -69,6 +70,7 @@ class ActionReceiver : BroadcastReceiver() {
                         .put("id", "$itemId:due")
                         .put("at", System.currentTimeMillis() + 10 * 60_000L)
                         .put("text", i.getStringExtra("text") ?: "")
+                        .put("short", i.getStringExtra("short") ?: "")
                         .put("title", "다시 알려 드려요")
                 )
             }

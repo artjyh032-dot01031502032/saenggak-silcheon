@@ -44,9 +44,9 @@ class AlarmService : Service() {
         private const val MENT_EVERY_MS = 15_000L
         private const val MELODY_MAX_MS = 10 * 60_000L
 
-        fun start(c: Context, alarmId: String, title: String, text: String) {
+        fun start(c: Context, alarmId: String, title: String, text: String, short: String = "") {
             val i = Intent(c, AlarmService::class.java)
-                .putExtra("id", alarmId).putExtra("title", title).putExtra("text", text)
+                .putExtra("id", alarmId).putExtra("title", title).putExtra("text", text).putExtra("short", short)
             c.startForegroundService(i)
         }
 
@@ -71,6 +71,8 @@ class AlarmService : Service() {
     private var alarmId = ""
     private var title = ""
     private var text = ""
+    private var short = ""
+    private var read = "short"
     private var round = 0
     private var rounds = 1
     private var melodyMode = false
@@ -120,10 +122,12 @@ class AlarmService : Service() {
         alarmId = intent?.getStringExtra("id") ?: run { stopSelf(); return START_NOT_STICKY }
         title = intent.getStringExtra("title") ?: "생기실"
         text = intent.getStringExtra("text") ?: ""
+        short = intent.getStringExtra("short").orEmpty().ifBlank { "할 일" }
+        read = Voices.readMode(this)
         rounds = if (alarmId.endsWith(":due")) DUE_ROUNDS else 1
 
         val itemId = alarmId.substringBefore(':')
-        val n = Notif.build(this, alarmId, title, text)
+        val n = Notif.build(this, alarmId, title, text, short)
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(Notif.nid(itemId), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         } else {
@@ -149,7 +153,8 @@ class AlarmService : Service() {
         if (round >= rounds) { quiet(keepNotification = true); return }
         round++
         playBell()
-        main.postDelayed({ stopBell(); speak() }, BELL_MS)
+        // "음악만"이면 멜로디를 조금 더 길게 들려 줍니다.
+        main.postDelayed({ stopBell(); speak() }, if (read == "none") 6_000L else BELL_MS)
     }
 
     /** 확인할 때까지 멜로디를 계속 울리고, 사이사이 안내 멘트를 합니다. */
@@ -163,14 +168,23 @@ class AlarmService : Service() {
         if (!ttsReady) { main.postDelayed({ ment() }, 2_000L); return }
         try { player?.setVolume(0.15f, 0.15f) } catch (_: Exception) {}
         vibrate()
-        val words = "생기실 알림입니다. 지금 바로 확인하세요." + if (text.isNotBlank()) " $text." else ""
+        val words = when (read) {
+            "full" -> "생기실 알림입니다. 확인하세요. $text."
+            "short" -> "생기실 알림입니다. $short. 확인하세요."
+            else -> "생기실 알림입니다. 확인하세요."
+        }
         val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
         tts?.speak(words, TextToSpeech.QUEUE_FLUSH, params, MENT_ID)
     }
 
     private fun speak() {
-        val words = if (round == 1) "생기실 알림입니다. $title. $text."
-                    else "다시 알려 드려요. $text. 하실 시간이에요."
+        // 알림 때 할 일 읽기 설정: 음악만 / 요점만 / 전부
+        val pre = !alarmId.endsWith(":due")
+        val words = when (read) {
+            "full" -> if (round == 1) "생기실 알림입니다. $title. $text." else "다시 알려 드려요. $text. 하실 시간이에요."
+            "short" -> if (pre) "생기실 알림입니다. $title. $short." else if (round == 1) "생기실 알림입니다. $short 시간이에요. 확인하세요." else "다시 알려 드려요. $short 시간이에요."
+            else -> if (pre) "생기실 알림입니다. $title. 확인하세요." else "생기실 알림입니다. 확인하세요."
+        }
         if (!ttsReady) {
             // 음성 엔진이 아직 준비되지 않았으면 조금 기다렸다가 한 번 더 시도
             main.postDelayed({ if (ttsReady) speak() else afterVoice("r$round") }, 2_000L)

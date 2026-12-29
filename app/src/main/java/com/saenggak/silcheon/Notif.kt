@@ -31,7 +31,7 @@ object Notif {
 
     fun nid(itemId: String) = itemId.hashCode()
 
-    fun build(c: Context, alarmId: String, title: String, text: String): Notification {
+    fun build(c: Context, alarmId: String, title: String, text: String, short: String = ""): Notification {
         createChannel(c)
         val itemId = alarmId.substringBefore(':')
         val isDue = alarmId.endsWith(":due")
@@ -54,20 +54,20 @@ object Notif {
             .setSilent(true)
             .setContentIntent(open)
             .setFullScreenIntent(open, true)
-            .setDeleteIntent(action(c, itemId, text, ActionReceiver.QUIET)) // 알림을 밀어서 지우면 소리도 멈춤
+            .setDeleteIntent(action(c, itemId, text, ActionReceiver.QUIET, short)) // 알림을 밀어서 지우면 소리도 멈춤
             .setAutoCancel(true)
         if (isDue) {
-            b.addAction(0, "실천했어요", action(c, itemId, text, ActionReceiver.DONE))
-            b.addAction(0, "10분 뒤 다시", action(c, itemId, text, ActionReceiver.SNOOZE))
+            b.addAction(0, "실천했어요", action(c, itemId, text, ActionReceiver.DONE, short))
+            b.addAction(0, "10분 뒤 다시", action(c, itemId, text, ActionReceiver.SNOOZE, short))
         }
-        b.addAction(0, if (isDue) "소리 끄기" else "확인", action(c, itemId, text, ActionReceiver.QUIET))
+        b.addAction(0, if (isDue) "소리 끄기" else "확인", action(c, itemId, text, ActionReceiver.QUIET, short))
         return b.build()
     }
 
-    private fun action(c: Context, itemId: String, text: String, act: String): PendingIntent =
+    private fun action(c: Context, itemId: String, text: String, act: String, short: String = ""): PendingIntent =
         PendingIntent.getBroadcast(
             c, (itemId + act).hashCode(),
-            Intent(c, ActionReceiver::class.java).setAction(act).putExtra("itemId", itemId).putExtra("text", text),
+            Intent(c, ActionReceiver::class.java).setAction(act).putExtra("itemId", itemId).putExtra("text", text).putExtra("short", short),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 }

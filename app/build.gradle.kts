@@ -11,8 +11,8 @@ android {
         applicationId = "com.saenggak.silcheon"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.6.0"
+        versionCode = 20
+        versionName = "1.7.1"
     }
 
     buildTypes {

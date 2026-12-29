@@ -45,6 +45,7 @@ header h1 small{display:block;font-size:.95rem;font-weight:700;opacity:.92}
 .hero p.sub{margin:0 0 22px;font-size:1.05rem;opacity:.92}
 #mic{width:170px;height:170px;border-radius:50%;background:#fff;color:var(--g);display:grid;place-items:center;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.25);position:relative;padding:0}
 #mic svg{width:76px;height:76px}
+#mic.wait{opacity:.75}
 #mic.on{background:#ffe9e2;color:#d13b1a}
 #mic.on::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:6px solid rgba(255,255,255,.7);animation:pulse 1.3s infinite}
 @keyframes pulse{from{transform:scale(.92);opacity:1}to{transform:scale(1.18);opacity:0}}
@@ -187,7 +188,7 @@ details summary{cursor:pointer;font-size:1.15rem;font-weight:700;margin:26px 0 1
     <section class="setSec" id="voiceSec" hidden><h3>알림 소리와 목소리</h3><div id="styleSlot"></div><div id="voiceSlot"></div></section>
     <section class="setSec" id="pinSec" hidden><h3>휴대폰 첫 화면에 놓기</h3><div id="pinSlot"></div></section>
     <div id="syncNote"></div>
-    <div class="ver">생기실 버전 1.6.0</div>
+    <div class="ver">생기실 버전 1.7.1</div>
   </div>
 </div>
 
@@ -264,16 +265,44 @@ const whenText=ms=>{const d=new Date(ms);return dayLabel(d)+' '+korTime(d)};
 const preText=p=>p?(p>=60?p/60+'시간':p+'분')+' 전에 미리 알림':'제시간에 알림';
 
 /* ---------- storage ---------- */
-let items={}, pref={big:false,voice:true,pre:10};
+let items={}, pref={big:false,voice:true,pre:10,read:'short'};
 try{items=JSON.parse(localStorage.getItem(KEY))||{}}catch{items={}}
 try{pref=Object.assign(pref,JSON.parse(localStorage.getItem(PREF))||{})}catch{}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch{};syncAlarms()};
+/* ---------- 요점: 알림 때 짧게 읽을 말 (이름·군말은 빼고 할 일만) ---------- */
+const FILL=new Set(['안녕','음','어','저기','그','아','꼭','좀','빨리','잊지','말고','말자','그리고','근데','나','내가','제가','저']);
+const AUX=new Set(['돼','되','해','지','한다','해요','돼요','되요','함','하자','할것','할','것','거','겠다','합니다','하기','된다','했어','했다','했음','했지','했어요']);
+const STEMFIX={'해':'하','봐':'보','와':'오','줘':'주','돼':'되','써':'쓰','꺼':'끄','셔':'시','내':'내','워':'우'};
+function verbN(w){
+  if(/기로$/.test(w))return w.slice(0,-1);
+  if(/기$/.test(w))return w;
+  const m=w.match(/^(.*?)(어야지|아야지|여야지|어야|아야|여야|야지|야|자|고|지|다|요)$/);
+  if(!m||!m[1])return w;
+  let st=m[1];const last=st.slice(-1);
+  if(m[2].startsWith('야')||m[2]==='고'||m[2]==='지'||m[2]==='요')st=st.slice(0,-1)+(STEMFIX[last]||last);
+  else if(STEMFIX[last])st=st.slice(0,-1)+STEMFIX[last];
+  if(m[2]==='다'&&/한$/.test(st))st=st.slice(0,-1)+'하';
+  return st+'기';
+}
+function gist(text){
+  let w=String(text||'').replace(/[.,!?~]/g,' ').split(/\s+/).filter(Boolean);
+  for(let i=w.length-1;i>0;i--)if(/^(한테|에게|께|이랑|랑|하고)$/.test(w[i])){w.splice(i-1,2);i--}  // "시안이 한테" 처럼 띄어 말한 이름도 뺌
+  w=w.filter(x=>!FILL.has(x)&&!/(한테|에게|께서|께|이랑|하고)$/.test(x));
+  while(w.length>1&&AUX.has(w[w.length-1]))w.pop();
+  if(!w.length)return '';
+  w[w.length-1]=verbN(w[w.length-1]);
+  const two=w.slice(-2);if(two.length===2&&two[0].length>2)two[0]=two[0].replace(/(에서|에|을|를)$/,'');
+  let g=two.join(' ');
+  if(g.replace(/\s/g,'').length>12)g=w[w.length-1];
+  return g;
+}
+const shortSay=it=>{const g=gist(it.text);return (it.due?korTime(new Date(it.due))+' ':'')+(g||'할 일')};
 function syncAlarms(){
   if(!window.Android)return;const now=Date.now(),a=[];
   for(const it of Object.values(items)){
     if(it.done||!it.due)continue;
-    if(it.pre&&!it.preFired&&it.due-it.pre*60000>now)a.push({id:it.id+':pre',at:it.due-it.pre*60000,text:it.text,rep:isRep(it)?it.repeat:false,off:it.pre*60000,title:(it.pre>=60?it.pre/60+'시간':it.pre+'분')+' 뒤에 할 일이 있어요'});
-    if(!it.fired&&it.due>now)a.push({id:it.id+':due',at:it.due,text:it.text,rep:isRep(it)?it.repeat:false,title:'지금 실천할 시간이에요'});
+    if(it.pre&&!it.preFired&&it.due-it.pre*60000>now)a.push({id:it.id+':pre',at:it.due-it.pre*60000,text:it.text,short:shortSay(it),rep:isRep(it)?it.repeat:false,off:it.pre*60000,title:(it.pre>=60?it.pre/60+'시간':it.pre+'분')+' 뒤에 할 일이 있어요'});
+    if(!it.fired&&it.due>now)a.push({id:it.id+':due',at:it.due,text:it.text,short:shortSay(it),rep:isRep(it)?it.repeat:false,title:'지금 실천할 시간이에요'});
   }
   try{Android.syncAlarms(JSON.stringify(a))}catch{}
 }
@@ -430,7 +459,7 @@ $('#repChips').addEventListener('click',e=>{const b=e.target.closest('button');i
 $('#preChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.pre=+b.dataset.pre;syncSheet()}});
 $('#sDate').addEventListener('change',()=>{readDT();syncSheet()});$('#sTime').addEventListener('change',()=>{readDT();syncSheet()});
 $('#sText').addEventListener('input',()=>{draft.text=$('#sText').value;
-  clearTimeout(window._sT);window._sT=setTimeout(()=>{if(!draft)return;const v=$('#sText').value.trim();if(v!==draft.orig.trim()&&/[시분:]/.test(v)){const r=parse(v);if(r.due&&r.text!==v){draft.due=r.due;if(r.repeat)draft.repeat=r.repeat;syncSheet()}}},600);snap()});
+  clearTimeout(window._sT);window._sT=setTimeout(()=>{if(!draft)return;const v=$('#sText').value.trim();if(v!==draft.orig.trim()&&/[시분:]/.test(v)){const r=parse(v);if(r.due&&r.text!==v&&r.due!==draft.due){draft.due=r.due;if(r.repeat)draft.repeat=r.repeat;syncSheet()}}},600);snap()});
 $('#sCancel').addEventListener('click',closeSheet);
 $('#again').addEventListener('click',()=>{closeSheet();$('#mic').click()});
 $('#sheetDim').addEventListener('click',e=>{if(e.target.id==='sheetDim')closeSheet()});
@@ -438,8 +467,8 @@ $('#sDel').addEventListener('click',()=>{const b=$('#sDel');if(b.dataset.sure!==
   b.dataset.sure='';const old=items[draft.id];remove(draft.id);closeSheet();toast('지웠어요',()=>put(old))});
 $('#sheet').addEventListener('submit',e=>{e.preventDefault();let text=$('#sText').value.trim();if(!text){$('#sText').focus();return}
   if(draft.due)readDT();
-  if(text!==draft.orig.trim()){const r=parse(text);if(r.due&&r.text!==text){text=r.text;draft.due=r.due;if(r.repeat)draft.repeat=r.repeat;if(draft.pre&&r.due-Date.now()<=20*60000)draft.pre=0}}
-  const r=commit(draft,text);closeSheet();toast(r.msg);say(r.it.due?r.msg+'. '+r.it.text:r.msg);
+  if(text!==draft.orig.trim()){const r=parse(text);if(r.due&&r.text!==text){draft.due=r.due;if(r.repeat)draft.repeat=r.repeat;if(draft.pre&&r.due-Date.now()<=20*60000)draft.pre=0}}
+  const r=commit(draft,text);closeSheet();toast(r.msg);sayItem(r.msg,r.it.due?r.it:null);
 });
 function commit(draft,text){
   const prev=draft.id?items[draft.id]:null;
@@ -478,11 +507,11 @@ document.addEventListener('click',e=>{
   if(b.dataset.done){const it=items[b.dataset.done];if(!it)return;const undo=doneItem(it);toast(isRep(it)?'잘하셨어요! '+whenText(it.due)+'에 또 알려 드릴게요':'잘하셨어요! 실천 완료',undo);praise()}
   else if(b.dataset.undo){const it=items[b.dataset.undo];if(it)put(Object.assign(it,{done:false,doneAt:null}))}
   else if(b.dataset.edit){const it=items[b.dataset.edit];if(it)openSheet({id:it.id,text:it.text,due:it.due,pre:it.pre||0,repeat:it.repeat==='noholiday'?'weekdays':it.repeat||'none'})}
-  else if(b.dataset.alt!=null&&draft){const p=parse(draft.alts[+b.dataset.alt]);Object.assign(draft,{text:p.text,heard:draft.alts[+b.dataset.alt]});if(p.due)draft.due=p.due;$('#sText').value=p.text;$('#heard').textContent='들은 말: “'+draft.heard+'”';syncSheet()}
+  else if(b.dataset.alt!=null&&draft){const p=parse(draft.alts[+b.dataset.alt]);Object.assign(draft,{text:draft.alts[+b.dataset.alt],heard:draft.alts[+b.dataset.alt]});if(p.due)draft.due=p.due;$('#sText').value=p.text;$('#heard').textContent='들은 말: “'+draft.heard+'”';syncSheet()}
 });
 $('#repBtn').addEventListener('click',()=>{closeSet();const n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),9,0);if(+d<=+n)d.setDate(d.getDate()+1);
   openSheet({text:'',due:+d,repeat:'daily',pre:0});$('#sTitle').textContent='매일 반복 알림 만들기';toast('할 일을 적고, 시간을 고른 뒤 저장하세요')});
-$('#typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeIn').value.trim();if(!v){$('#typeIn').focus();return}$('#typeIn').value='';openSheet(parse(v))});
+$('#typeForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#typeIn').value.trim();if(!v){$('#typeIn').focus();return}$('#typeIn').value='';openSheet(Object.assign(parse(v),{text:v}))});
 
 /* ---------- toast ---------- */
 let tT=null,tUndo=null;
@@ -493,6 +522,7 @@ $('#toastBtn').addEventListener('click',()=>{if(tUndo)tUndo();tUndo=null;$('#toa
 let ac=null;
 addEventListener('pointerdown',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}},{once:true,capture:true});
 function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();const t=ac.currentTime;[784,988,1175,1568].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;const s=t+i*.3;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.45,s+.03);g.gain.exponentialRampToValueAtTime(.0001,s+.7);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.75)})}catch{}}
+const sayItem=(msg,it)=>{const m=pref.read||'short';say(m==='none'||!it?msg:m==='short'?msg+'. '+(gist(it.text)||''):msg+'. '+it.text)};
 function say(text){if(!tts||!pref.voice)return;tts.speak(text,{rate:.9,language:'ko'}).catch(()=>{})}
 const setVoiceBtn=()=>{$('#voiceBtn').textContent='알림을 목소리로 읽어주기: '+(pref.voice?'켜짐':'꺼짐')};
 $('#voiceBtn').addEventListener('click',()=>{pref.voice=!pref.voice;savePref();setVoiceBtn();if(!pref.voice&&tts)try{tts.stop()}catch{}});
@@ -539,21 +569,25 @@ setInterval(tick,10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 
 /* ---------- dictation ---------- */
-let said='',partial='',listening=false,alts=[],segs=0;
-const showLive=()=>{$('#live').innerHTML=said||partial?esc(said)+(partial?' <i>'+esc(partial)+'</i>':''):''};
-function setMic(on){listening=on;$('#mic').classList.toggle('on',on);$('#mic').setAttribute('aria-label',on?'녹음 멈추기':'녹음 시작');$('#micLabel').textContent=on?'듣고 있어요… 천천히 말씀하세요. 다 말씀하시면 버튼을 한 번 더 누르세요':'버튼을 누르고 말씀하세요'}
-function finish(){const text=(said+' '+partial).trim(),a=segs===1?alts:[];said='';partial='';alts=[];segs=0;showLive();if(text)autoSave(text,a.length>1?a:[])}
+let said='',partial='',listening=false,alts=[],segs=0,shown='';
+const showLive=()=>{const cur=(said+' '+partial).trim();if(cur.replace(/\s/g,'').length>shown.replace(/\s/g,'').length)shown=cur;$('#live').innerHTML=said||partial?esc(said)+(partial?' <i>'+esc(partial)+'</i>':''):''};
+function setMic(on){listening=on;$('#mic').classList.toggle('on',on);$('#mic').setAttribute('aria-label',on?'녹음 멈추기':'녹음 시작');$('#mic').classList.remove('wait');$('#micLabel').textContent=on?'🎙 지금 말씀하세요. 다 말씀하시면 버튼을 한 번 더 누르세요':'버튼을 누르고 말씀하세요'}
+function finish(){let text=(said+' '+partial).trim();const a=segs===1?alts:[];
+  if(shown.replace(/\s/g,'').length>=text.replace(/\s/g,'').length+2)text=shown; // 화면에 보였던 말이 더 길면 그것을 저장
+  said='';partial='';alts=[];segs=0;shown='';showLive();shown='';if(text)autoSave(text,a.length>1?a:[])}
 function autoSave(heard,alts){
-  const d=Object.assign({pre:pref.pre??10},parse(heard));if(d.due&&d.due-Date.now()<=20*60000)d.pre=0;d.orig=d.text;
+  const full=heard.replace(/\s+/g,' ').trim();
+  const d=Object.assign({pre:pref.pre??10},parse(full),{text:full});if(d.due&&d.due-Date.now()<=20*60000)d.pre=0;d.orig=d.text;
   const r=commit(d,d.text),id=r.it.id;
   toast('✔ 저장했어요\n'+r.it.text+' · '+(r.it.due?(isRep(r.it)?REP[r.it.repeat]+' '+korTime(new Date(r.it.due)):whenText(r.it.due)):'시간 없이 보관'),()=>{const it=items[id];if(it)openSheet({id,text:it.text,due:it.due,pre:it.pre||0,repeat:it.repeat||'none',heard,alts})},'고치기',9000);
-  say(r.it.due?r.msg+'. '+r.it.text:'생각을 보관했어요. '+r.it.text);
+  sayItem(r.it.due?r.msg:'생각을 보관했어요',r.it.due?r.it:null);
 }
 $('#mic').addEventListener('click',()=>{
   if(!dict){$('#micLabel').textContent='이 화면에서는 음성 입력을 쓸 수 없어요. 아래 칸에 글로 적어 주세요.';$('#typeIn').focus();return}
   if(listening){dict.stop().catch(()=>{}).finally(()=>{setMic(false);finish()});return}
-  said='';partial='';alts=[];segs=0;showLive();
+  said='';partial='';alts=[];segs=0;shown='';showLive();shown='';
   if(tts)try{tts.stop()}catch{}
+  $('#mic').classList.add('wait');$('#micLabel').textContent='잠깐만요… 휴대폰이 “부르르” 떨면 말씀하세요';
   dict.start().then(()=>setMic(true)).catch(e=>{setMic(false);const c=e&&(e.code||e.message)||'';$('#micLabel').textContent=c==='not_granted'?'마이크 사용이 허락되지 않았어요. 아래 칸에 글로 적어 주세요.':'다시 한 번 눌러 주세요.'});
 });
 
@@ -618,18 +652,23 @@ if(window.Android){
   }
   /* 알림 방식과 멜로디 고르기 */
   if(Android.alarmStyle){
-    let st={style:'voice',tune:'phone'};try{st=Object.assign(st,JSON.parse(Android.alarmStyle()))}catch{}
-    const STY=[['voice','지금처럼','벨이 잠깐 울린 뒤 할 일을 읽어 줘요 (3번)'],['melody','멜로디 계속','확인할 때까지 멜로디가 울리고 “생기실 알림입니다. 지금 바로 확인하세요.”라고 말해요']];
+    let st={style:'voice',tune:'phone',read:'short'};try{st=Object.assign(st,JSON.parse(Android.alarmStyle()))}catch{}
+    pref.read=st.read;savePref();
+    const READ=[['none','음악만','“생기실 알림입니다. 확인하세요.”만 말하고 할 일 내용은 읽지 않아요 (사람 많은 곳에서 좋아요)'],['short','짧게 요점만','예) “오전 7시 약 먹기”처럼 시간과 할 일만 짧게 말해요'],['full','전부 읽기','적어 둔 할 일을 그대로 다 읽어요']];
+    const STY=[['voice','지금처럼','벨이 잠깐 울린 뒤 안내 말을 해요 (3번 되풀이)'],['melody','멜로디 계속','확인할 때까지 멜로디가 울리고, 사이사이 “생기실 알림입니다. 확인하세요.”라고 말해요']];
     const TUNE=[['phone','휴대폰 기본 알람음'],['orgel','오르골'],['chime','맑은 종소리'],['bright','경쾌한 멜로디']];
     const sb=document.createElement('div');sb.id='styleBox';$('#styleSlot').append(sb);
     const drawSt=()=>{
-      sb.innerHTML='<label>알림 방식</label><div class="chips">'+STY.map(([k,l])=>`<button type="button" data-sty="${k}" class="${st.style===k?'sel':''}">${l}</button>`).join('')+'</div>'
+      sb.innerHTML='<label>알림 때 할 일 읽기</label><div class="chips">'+READ.map(([k,l])=>`<button type="button" data-read="${k}" class="${st.read===k?'sel':''}">${l}</button>`).join('')+'</div>'
+        +'<p class="small">'+READ.find(x=>x[0]===st.read)[2]+'</p>'
+        +'<label>알림 방식</label><div class="chips">'+STY.map(([k,l])=>`<button type="button" data-sty="${k}" class="${st.style===k?'sel':''}">${l}</button>`).join('')+'</div>'
         +'<p class="small">'+STY.find(x=>x[0]===st.style)[2]+'</p>'
         +'<label>멜로디</label><ul class="tList">'+TUNE.map(([k,l])=>`<li class="vRow${st.tune===k?' sel':''}"><span>${l}${st.tune===k?' · 사용 중':''}</span><button type="button" data-tprev="${k}">들어보기</button><button type="button" data-tset="${k}">이걸로</button></li>`).join('')+'</ul>';
     };
     drawSt();
     sb.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-      if(b.dataset.sty){st.style=b.dataset.sty;Android.setAlarmStyle(st.style,st.tune);drawSt();toast(st.style==='melody'?'확인할 때까지 멜로디로 알려 드려요':'지금처럼 벨과 목소리로 알려 드려요')}
+      if(b.dataset.read){st.read=b.dataset.read;pref.read=st.read;savePref();Android.setReadMode&&Android.setReadMode(st.read);drawSt();toast({none:'이제 할 일 내용은 읽지 않아요',short:'이제 요점만 짧게 읽어 드려요',full:'이제 할 일을 전부 읽어 드려요'}[st.read])}
+      else if(b.dataset.sty){st.style=b.dataset.sty;Android.setAlarmStyle(st.style,st.tune);drawSt();toast(st.style==='melody'?'확인할 때까지 멜로디로 알려 드려요':'지금처럼 벨과 목소리로 알려 드려요')}
       else if(b.dataset.tprev)Android.previewTune(b.dataset.tprev);
       else if(b.dataset.tset){st.tune=b.dataset.tset;Android.setAlarmStyle(st.style,st.tune);Android.stopPreview&&Android.stopPreview();drawSt();toast('알림 멜로디를 바꿨어요')}});
     $('#voiceSec').hidden=false;

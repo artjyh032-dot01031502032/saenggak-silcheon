@@ -27,6 +27,10 @@ object Voices {
     fun style(c: Context): String = prefs(c).getString("style", "voice") ?: "voice"
     /** 멜로디: phone(휴대폰 기본 알람음), orgel, chime, bright */
     fun tune(c: Context): String = prefs(c).getString("tune", "phone") ?: "phone"
+    /** 알림 때 할 일 읽기: none(음악과 "생기실 알림입니다. 확인하세요."만), short(요점만), full(전부) */
+    fun readMode(c: Context): String = prefs(c).getString("read", "short") ?: "short"
+    fun setReadMode(c: Context, m: String) = prefs(c).edit().putString("read", m).apply()
+
     fun setStyle(c: Context, style: String, tune: String) =
         prefs(c).edit().putString("style", style).putString("tune", tune).apply()
 
